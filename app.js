@@ -232,6 +232,107 @@ function initClient(){
  }
  return client;
 }
+/ =====================================
+// SADIKH MARCHE - AUTHENTIFICATION
+// =====================================
+
+// INSCRIPTION PROFESSIONNELLE
+window.registerProfessional = async function(data) {
+  const sb = initClient();
+
+  if (!sb) {
+    throw new Error("Connexion Supabase indisponible.");
+  }
+
+  const categories = [
+    "vendeur",
+    "revendeur",
+    "restaurant",
+    "fast_food",
+    "traiteur",
+    "professionnel_avicole"
+  ];
+
+  const business = String(data.business_name || "").trim();
+  const category = String(data.category || "");
+  const phone = String(data.phone || "").trim();
+  const locality = String(data.locality || "").trim();
+  const email = String(data.email || "").trim();
+
+  if (!business || !phone || !locality || !email) {
+    throw new Error("Veuillez remplir tous les champs obligatoires.");
+  }
+
+  if (!categories.includes(category)) {
+    throw new Error("Catégorie professionnelle invalide.");
+  }
+
+  if (!data.password || data.password.length < 8) {
+    throw new Error("Le mot de passe doit contenir au moins 8 caractères.");
+  }
+
+  const { data: result, error } = await sb.auth.signUp({
+    email: email,
+    password: data.password,
+    options: {
+      data: {
+        business_name: business,
+        category: category,
+        phone: phone,
+        whatsapp: String(data.whatsapp || phone).trim(),
+        locality: locality,
+        neighborhood: String(data.neighborhood || "").trim()
+      }
+    }
+  });
+
+  if (error) throw error;
+
+  return {
+    success: true,
+    message: result.session
+      ? "Inscription réussie. Votre compte attend la validation."
+      : "Inscription réussie. Consultez votre e-mail pour confirmer votre adresse.",
+    user: result.user
+  };
+};
+
+
+// CONNEXION PROFESSIONNELLE
+window.loginProfessional = async function(email, password) {
+  const sb = initClient();
+
+  if (!sb) {
+    throw new Error("Connexion Supabase indisponible.");
+  }
+
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: String(email).trim(),
+    password: password
+  });
+
+  if (error) throw error;
+
+  return {
+    success: true,
+    user: data.user,
+    message: "Connexion réussie."
+  };
+};
+
+
+// DECONNEXION
+window.logoutProfessional = async function() {
+  const sb = initClient();
+
+  if (!sb) throw new Error("Supabase indisponible.");
+
+  const { error } = await sb.auth.signOut();
+
+  if (error) throw error;
+
+  return true;
+};
 
 async function ensureAnonymousSession(){
  const c=initClient();
