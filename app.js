@@ -791,3 +791,145 @@ if (document.readyState === "loading") {
 } else {
   window.renderMarketRegistration();
 }
+/* =====================================
+   SADIKH MARCHE - ANNUAIRE PUBLIC
+===================================== */
+
+window.renderMarketDirectory = async function() {
+  if (document.getElementById('sadikhMarketDirectory')) return;
+
+  const section = document.createElement('section');
+  section.id = 'sadikhMarketDirectory';
+
+  section.innerHTML = `
+    <style>
+      #sadikhMarketDirectory {
+        max-width: 900px;
+        margin: 25px auto;
+        padding: 20px;
+        color: #173f2a;
+        font-family: Arial, sans-serif;
+      }
+      #sadikhMarketDirectory .market-card {
+        background: white;
+        border: 1px solid #dce8df;
+        border-radius: 12px;
+        padding: 16px;
+        margin: 12px 0;
+      }
+      #sadikhMarketDirectory .market-actions a {
+        display: inline-block;
+        padding: 10px 14px;
+        margin: 8px 6px 0 0;
+        border-radius: 8px;
+        color: white;
+        text-decoration: none;
+        font-weight: bold;
+      }
+      #sadikhMarketDirectory .market-phone {
+        background: #176b3a;
+      }
+      #sadikhMarketDirectory .market-whatsapp {
+        background: #168b45;
+      }
+    </style>
+
+    <h2>🐔 SADIKH MARCHÉ</h2>
+    <h3>Professionnels et vendeurs disponibles</h3>
+    <p id="marketDirectoryInfo">Chargement des professionnels...</p>
+    <div id="marketDirectoryResults"></div>
+  `;
+
+  const container = document.querySelector('main') ||
+                    document.querySelector('#app') ||
+                    document.body;
+
+  const view = document.querySelector('#view');
+
+  if (view && view.parentElement === container) {
+    view.insertAdjacentElement('afterend', section);
+  } else {
+    container.insertBefore(section, container.firstChild);
+  }
+
+  const info = section.querySelector('#marketDirectoryInfo');
+  const results = section.querySelector('#marketDirectoryResults');
+
+  try {
+    const sb = initClient();
+
+    if (!sb) {
+      throw new Error('Configurez Supabase dans les paramètres.');
+    }
+
+    const { data, error } = await sb
+      .from('professionals')
+      .select('business_name,category,phone,whatsapp,locality,neighborhood,description')
+      .eq('status', 'approved')
+      .order('business_name');
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      info.textContent = 'Aucun professionnel approuvé pour le moment.';
+      return;
+    }
+
+    const categoryNames = {
+      vendeur: 'Vendeur',
+      revendeur: 'Revendeur',
+      restaurant: 'Restaurant',
+      fast_food: 'Fast-food',
+      traiteur: 'Traiteur',
+      professionnel_avicole: 'Professionnel avicole'
+    };
+
+    function cleanNumber(value) {
+      let n = String(value || '').replace(/\D/g, '');
+      if (n.startsWith('00')) n = n.slice(2);
+      if (n.startsWith('0')) n = '221' + n.slice(1);
+      else if (n.length === 9) n = '221' + n;
+      return n;
+    }
+
+    results.innerHTML = data.map(p => {
+      const phone = cleanNumber(p.phone);
+      const whatsapp = cleanNumber(p.whatsapp || p.phone);
+
+      return `
+        <article class="market-card">
+          <h3>${esc(p.business_name)}</h3>
+          <p><strong>Activité :</strong>
+            ${esc(categoryNames[p.category] || p.category || '')}</p>
+          <p><strong>Localité :</strong>
+            ${esc(p.neighborhood || '')}
+            ${p.locality ? ' – ' + esc(p.locality) : ''}</p>
+          <p>${esc(p.description || '')}</p>
+          <div class="market-actions">
+            ${phone ? <a class="market-phone" href="tel:${phone}">Appeler</a> : ''}
+            ${whatsapp ? `<a class="market-whatsapp"
+              href="https://wa.me/${whatsapp}"
+              target="_blank" rel="noopener">WhatsApp</a>` : ''}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    info.textContent = data.length + ' professionnel(s) approuvé(s).';
+
+  } catch (error) {
+    console.error('Annuaire SADIKH MARCHÉ :', error);
+    info.textContent = 'Erreur de chargement : ' + error.message;
+  }
+};
+
+// Charger l'annuaire et le formulaire
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    window.renderMarketDirectory();
+    window.renderMarketRegistration();
+  });
+} else {
+  window.renderMarketDirectory();
+  window.renderMarketRegistration();
+}
