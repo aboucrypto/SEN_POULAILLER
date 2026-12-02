@@ -1,47 +1,60 @@
-const CACHE = 'sadikh-poulailler-v3';
+const CACHE = 'sadikh-poulailler-v4';
 
 const CORE = [
   './',
   './index.html',
   './styles.css',
   './app.js',
-  './manifest.webmanifest'
+  './manifest.webmanifest',
+  './assets/logo.jpg'
 ];
 
 // INSTALLATION
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE)
-      .then(async cache => {
-        for (const file of CORE) {
-          try {
-            const response = await fetch(file);
-            if (response.ok) {
-              await cache.put(file, response);
-            }
-          } catch (error) {
-            console.log('Fichier non disponible :', file);
+    (async () => {
+      const cache = await caches.open(CACHE);
+
+      for (const file of CORE) {
+        try {
+          const response = await fetch(
+            new Request(file, { cache: 'reload' })
+          );
+
+          if (response.ok) {
+            await cache.put(file, response);
           }
+        } catch (error) {
+          console.log('Fichier non téléchargé :', file);
         }
-      })
-      .then(() => self.skipWaiting())
+      }
+
+      await self.skipWaiting();
+    })()
   );
 });
 
 // ACTIVATION
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
+    (async () => {
+      const keys = await caches.keys();
+
+      await Promise.all(
         keys
-          .filter(key => key.startsWith('sadikh-poulailler-') && key !== CACHE)
+          .filter(key =>
+            key.startsWith('sadikh-poulailler-') &&
+            key !== CACHE
+          )
           .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
+      );
+
+      await self.clients.claim();
+    })()
   );
 });
 
-// MODE HORS LIGNE
+// RESEAU ET MODE HORS LIGNE
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
@@ -51,27 +64,66 @@ self.addEventListener('fetch', event => {
     url.origin !== self.location.origin
   ) return;
 
-  event.respondWith(
-    fetch(request)
-      .then(response => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then(cache => {
-            cache.put(request, copy);
-          });
+  // Pages HTML : priorité au réseau
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      (async () => {
+        try {
+          const response = await fetch(request);
+
+          if (response.ok) {
+            const cache = await caches.open(CACHE);
+            await cache.put('./index.html', response.clone());
+          }
+
+          return response;
+        } catch (error) {
+          return await caches.match(request) ||
+                 await caches.match('./index.html') ||
+                 new Response('Application hors ligne.', {
+                   status: 503,
+                   headers: {
+                     'Content-Type': 'text/plain; charset=utf-8'
+                   }
+                 });
         }
+      })()
+    );
+    return;
+  }
+
+  // JavaScript, CSS, images et autres fichiers :
+  // ne jamais remplacer un fichier par index.html.
+  event.respondWith(
+    (async () => {
+      try {
+        const response = await fetch(request);
+
+        if (response.ok) {
+          const cache = await caches.open(CACHE);
+          await cache.put(request, response.clone());
+        }
+
         return response;
-      })
-      .catch(async () => {
-        const saved = await caches.match(request);
+      } catch (error) {
+        const saved = await caches.match(request, {
+          ignoreSearch: true
+        });
+
         if (saved) return saved;
 
-        return caches.match('./index.html');
-      })
+        return new Response('Fichier indisponible hors ligne.', {
+          status: 503,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8'
+          }
+        });
+      }
+    })()
   );
 });
 
-// RECEPTION DES NOTIFICATIONS PUSH
+// NOTIFICATIONS PUSH
 self.addEventListener('push', event => {
   let data = {};
 
@@ -106,10 +158,11 @@ self.addEventListener('notificationclick', event => {
     clients.matchAll({
       type: 'window',
       includeUncontrolled: true
-    }).then(windowClients => {
+    }).then(async windowClients => {
       for (const client of windowClients) {
         if ('focus' in client) {
-          return client.focus();
+          await client.focus();
+          return;
         }
       }
 
