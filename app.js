@@ -236,7 +236,7 @@ function initClient(){
 // SADIKH MARCHE - AUTHENTIFICATION
 // =====================================
 
-// INSCRIPTION PROFESSIONNELLE
+// INSCRIPTION / ENREGISTREMENT DU PROFIL PROFESSIONNEL
 window.registerProfessional = async function(data) {
   const sb = initClient();
 
@@ -254,10 +254,12 @@ window.registerProfessional = async function(data) {
   ];
 
   const business = String(data.business_name || "").trim();
-  const category = String(data.category || "");
+  const category = String(data.category || "").trim();
   const phone = String(data.phone || "").trim();
+  const whatsapp = String(data.whatsapp || phone).trim();
   const locality = String(data.locality || "").trim();
-  const email = String(data.email || "").trim();
+  const neighborhood = String(data.neighborhood || "").trim();
+  const email = String(data.email || "").trim().toLowerCase();
 
   if (!business || !phone || !locality || !email) {
     throw new Error("Veuillez remplir tous les champs obligatoires.");
@@ -268,32 +270,96 @@ window.registerProfessional = async function(data) {
   }
 
   if (!data.password || data.password.length < 8) {
-    throw new Error("Le mot de passe doit contenir au moins 8 caractères.");
+    throw new Error("Mot de passe incorrect ou inférieur à 8 caractères.");
   }
 
-  const { data: result, error } = await sb.auth.signUp({
-    email: email,
-    password: data.password,
-    options: {
-      data: {
-        business_name: business,
-        category: category,
-        phone: phone,
-        whatsapp: String(data.whatsapp || phone).trim(),
-        locality: locality,
-        neighborhood: String(data.neighborhood || "").trim()
-      }
-    }
-  });
+  // 1. Connexion au compte Supabase existant
+  const { data: login, error: loginError } =
+    await sb.auth.signInWithPassword({
+      email: email,
+      password: data.password
+    });
 
-  if (error) throw error;
+  if (loginError) {
+    throw new Error(
+      "Connexion impossible. Vérifiez l'adresse e-mail et le mot de passe de votre compte existant."
+    );
+  }
+
+  const user = login.user;
+
+  if (!user) {
+    throw new Error("Utilisateur Supabase introuvable.");
+  }
+
+  // 2. Préparer les informations professionnelles
+  const profile = {
+    user_id: user.id,
+    business_name: business,
+    category: category,
+    phone: phone,
+    whatsapp: whatsapp,
+    locality: locality,
+    neighborhood: neighborhood,
+    description: String(data.description || "Vente de poulet").trim()
+  };
+
+  // 3. Vérifier si le profil existe déjà
+  const { data: existing, error: searchError } = await sb
+    .from("professionals")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (searchError) {
+    throw new Error(
+      "Impossible de vérifier le profil professionnel : " +
+      searchError.message
+    );
+  }
+
+  // 4. Mettre à jour le profil existant sans modifier son statut
+  if (existing) {
+    const { error: updateError } = await sb
+      .from("professionals")
+      .update({
+        business_name: profile.business_name,
+        category: profile.category,
+        phone: profile.phone,
+        whatsapp: profile.whatsapp,
+        locality: profile.locality,
+        neighborhood: profile.neighborhood,
+        description: profile.description
+      })
+      .eq("user_id", user.id);
+
+    if (updateError) {
+      throw new Error(
+        "Erreur de mise à jour du profil : " + updateError.message
+      );
+    }
+  } else {
+    // 5. Créer un nouveau profil en attente de validation
+    const { error: insertError } = await sb
+      .from("professionals")
+      .insert({
+        ...profile,
+        status: "pending"
+      });
+
+    if (insertError) {
+      throw new Error(
+        "Erreur d'enregistrement du profil : " + insertError.message
+      );
+    }
+  }
 
   return {
     success: true,
-    message: result.session
-      ? "Inscription réussie. Votre compte attend la validation."
-      : "Inscription réussie. Consultez votre e-mail pour confirmer votre adresse.",
-    user: result.user
+    message: existing
+      ? "Profil professionnel mis à jour avec succès."
+      : "Profil professionnel enregistré. En attente de validation.",
+    user: user
   };
 };
 
