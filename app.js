@@ -578,3 +578,176 @@ $('#netBadge').textContent=navigator.onLine?'Internet disponible':'Hors ligne';
 
 // Actualiser le tableau de bord au démarrage
 refreshStats();
+/* =====================================
+   SADIKH MARCHE - FORMULAIRE INSCRIPTION
+===================================== */
+
+window.renderMarketRegistration = function() {
+
+  if (document.getElementById("sadikhMarketRegistration")) return;
+
+  const section = document.createElement("section");
+  section.id = "sadikhMarketRegistration";
+
+  section.innerHTML = `
+    <style>
+      #sadikhMarketRegistration {
+        max-width: 650px;
+        margin: 20px auto;
+        padding: 20px;
+        background: #ffffff;
+        color: #173f2a;
+        border: 1px solid #dce8df;
+        border-radius: 16px;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+      }
+      #sadikhMarketRegistration * {
+        box-sizing: border-box;
+      }
+      #sadikhMarketRegistration input,
+      #sadikhMarketRegistration select,
+      #sadikhMarketRegistration textarea {
+        width: 100%;
+        padding: 12px;
+        margin: 6px 0 14px;
+        border: 1px solid #cbd5ce;
+        border-radius: 8px;
+        font-size: 16px;
+      }
+      #sadikhMarketRegistration button {
+        width: 100%;
+        padding: 14px;
+        background: #176b3a;
+        color: white;
+        border: 0;
+        border-radius: 9px;
+        font-size: 16px;
+        font-weight: bold;
+      }
+      #sadikhMarketRegistration label {
+        font-weight: bold;
+        font-size: 14px;
+      }
+      #sadikhMarketMessage {
+        margin-top: 12px;
+        padding: 10px;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+      }
+    </style>
+
+    <h2>🐔 SADIKH MARCHÉ</h2>
+    <p>Créer mon compte professionnel</p>
+
+    <form id="sadikhMarketForm">
+
+      <label>Nom du commerce *</label>
+      <input name="business_name" required
+        placeholder="Ex : Chez Rama">
+
+      <label>Catégorie professionnelle *</label>
+      <select name="category" required>
+        <option value="">Choisir une activité</option>
+        <option value="vendeur">Vendeur</option>
+        <option value="revendeur">Revendeur</option>
+        <option value="restaurant">Restaurant</option>
+        <option value="fast_food">Fast-food</option>
+        <option value="traiteur">Traiteur</option>
+        <option value="professionnel_avicole">
+          Professionnel avicole
+        </option>
+      </select>
+
+      <label>Téléphone *</label>
+      <input name="phone" type="tel" required
+        placeholder="Ex : 77 000 00 00">
+
+      <label>WhatsApp</label>
+      <input name="whatsapp" type="tel"
+        placeholder="Numéro WhatsApp">
+
+      <label>Région / Localité *</label>
+      <input name="locality" required
+        placeholder="Ex : Kaolack">
+
+      <label>Quartier</label>
+      <input name="neighborhood"
+        placeholder="Ex : Médina Baye">
+
+      <label>Adresse e-mail *</label>
+      <input name="email" type="email" required
+        placeholder="exemple@email.com">
+
+      <label>Mot de passe *</label>
+      <input name="password" type="password"
+        minlength="8" required
+        autocomplete="new-password"
+        placeholder="8 caractères minimum">
+
+      <button type="submit" id="sadikhMarketSubmit">
+        CRÉER MON COMPTE
+      </button>
+
+      <div id="sadikhMarketMessage" role="status"
+        aria-live="polite"></div>
+
+    </form>
+  `;
+
+  const container =
+    document.querySelector("main") ||
+    document.querySelector("#app") ||
+    document.body;
+
+  container.appendChild(section);
+
+  const form = section.querySelector("#sadikhMarketForm");
+  const message = section.querySelector("#sadikhMarketMessage");
+  const submit = section.querySelector("#sadikhMarketSubmit");
+
+  form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    if (typeof window.registerProfessional !== "function") {
+      message.textContent = "Fonction d'inscription indisponible.";
+      return;
+    }
+
+    const data = Object.fromEntries(new FormData(form).entries());
+
+    submit.disabled = true;
+    submit.textContent = "INSCRIPTION EN COURS...";
+    message.textContent = "";
+
+    try {
+      const result = await window.registerProfessional(data);
+
+      message.textContent = result.message;
+      message.style.background = "#e4f5e9";
+      message.style.color = "#176b3a";
+
+      form.reset();
+
+    } catch (error) {
+      message.textContent = "Erreur : " + error.message;
+      message.style.background = "#fde8e8";
+      message.style.color = "#a32121";
+
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "CRÉER MON COMPTE";
+    }
+  });
+
+};
+
+// Afficher le formulaire après chargement
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    window.renderMarketRegistration
+  );
+} else {
+  window.renderMarketRegistration();
+}
