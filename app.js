@@ -232,7 +232,7 @@ function initClient(){
  }
  return client;
 }
-/ =====================================
+// =====================================
 // SADIKH MARCHE - AUTHENTIFICATION
 // =====================================
 
@@ -574,7 +574,27 @@ window.enablePushNotifications = async function() {
     info.textContent = 'Erreur notifications : ' + error.message;
   }
 };
-$('#netBadge').textContent=navigator.onLine?'Internet disponible':'Hors ligne';
+// ÉTAT DE LA CONNEXION INTERNET
+function updateNetworkStatus() {
+  const badge = document.querySelector('#netBadge');
+
+  if (!badge) return;
+
+  if (navigator.onLine) {
+    badge.textContent = 'Internet disponible';
+    badge.classList.remove('offline');
+    badge.classList.add('online');
+  } else {
+    badge.textContent = 'Hors ligne';
+    badge.classList.remove('online');
+    badge.classList.add('offline');
+  }
+}
+
+window.addEventListener('online', updateNetworkStatus);
+window.addEventListener('offline', updateNetworkStatus);
+
+updateNetworkStatus();
 
 // Actualiser le tableau de bord au démarrage
 refreshStats();
