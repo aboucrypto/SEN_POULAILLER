@@ -596,6 +596,26 @@ window.addEventListener('offline', updateNetworkStatus);
 
 updateNetworkStatus();
 
+// ACTIVER LE BOUTON DE SYNCHRONISATION
+const syncButton = document.querySelector('#syncBtn');
+
+if (syncButton) {
+  syncButton.addEventListener('click', async () => {
+    syncButton.disabled = true;
+    syncButton.textContent = 'Synchronisation...';
+
+    try {
+      await syncNow();
+    } catch (error) {
+      document.querySelector('#syncInfo').textContent =
+        'Erreur : ' + error.message;
+    } finally {
+      syncButton.disabled = false;
+      syncButton.textContent = 'Synchroniser';
+    }
+  });
+}
+
 // Actualiser le tableau de bord au démarrage
 refreshStats();
 /* =====================================
