@@ -999,3 +999,106 @@ if (document.readyState === 'loading') {
   window.renderMarketDirectory();
   window.renderMarketRegistration();
 }
+// ======================================
+// SADIKH SERVICES - METEO ET PREVENTION
+// Zone : Medina Baye, Kaolack
+// ======================================
+
+async function chargerMeteoSadikh() {
+  const bouton = document.getElementById('weatherBtn');
+  const panneau = document.querySelector('.weather-panel')
+    || (() => {
+      const div = document.createElement('div');
+      div.className = 'weather-panel';
+      document.querySelector('.panel').appendChild(div);
+      return div;
+    })();
+
+  if (!bouton) return;
+
+  bouton.disabled = true;
+  bouton.textContent = 'Chargement météo...';
+  panneau.textContent = 'Récupération du bulletin météo...';
+
+  try {
+    const url =
+      'https://api.open-meteo.com/v1/forecast' +
+      '?latitude=14.15&longitude=-16.07' +
+      '&current=temperature_2m,relative_humidity_2m,' +
+      'precipitation,wind_speed_10m,weather_code' +
+      '&daily=temperature_2m_max,temperature_2m_min,' +
+      'precipitation_probability_max' +
+      '&timezone=Africa%2FDakar&forecast_days=3';
+
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Météo indisponible');
+
+    const meteo = await response.json();
+    const t = meteo.current;
+    const d = meteo.daily;
+
+    let alertes = [];
+    let conseils = [];
+
+    if (t.temperature_2m >= 35) {
+      alertes.push('ALERTE CHALEUR : température extérieure très élevée.');
+      conseils.push('Renforcer la ventilation et maintenir de l’eau fraîche disponible.');
+    } else if (t.temperature_2m >= 32) {
+      alertes.push('VIGILANCE CHALEUR.');
+      conseils.push('Surveiller la respiration et le comportement des volailles.');
+    }
+
+    if (t.relative_humidity_2m >= 80) {
+      alertes.push('HUMIDITÉ ÉLEVÉE.');
+      conseils.push('Contrôler la litière et éviter qu’elle reste humide.');
+    }
+
+    if (d.precipitation_probability_max[0] >= 60) {
+      alertes.push('RISQUE DE PLUIE IMPORTANT.');
+      conseils.push('Protéger le poulailler contre les infiltrations d’eau.');
+    }
+
+    if (alertes.length === 0) {
+      alertes.push('Aucune alerte météo majeure détectée.');
+    }
+
+    panneau.innerHTML = `
+      <h2>🌦️ Bulletin météo - Médina Baye</h2>
+      <p><strong>Température extérieure :</strong>
+        ${t.temperature_2m} °C</p>
+      <p><strong>Humidité :</strong>
+        ${t.relative_humidity_2m} %</p>
+      <p><strong>Pluie actuelle :</strong>
+        ${t.precipitation} mm</p>
+      <p><strong>Vent :</strong>
+        ${t.wind_speed_10m} km/h</p>
+      <p><strong>Maximum aujourd'hui :</strong>
+        ${d.temperature_2m_max[0]} °C</p>
+      <p><strong>Minimum aujourd'hui :</strong>
+        ${d.temperature_2m_min[0]} °C</p>
+      <p><strong>Probabilité maximale de pluie :</strong>
+        ${d.precipitation_probability_max[0]} %</p>
+      <h3>⚠️ Alertes</h3>
+      <ul>${alertes.map(a => <li>${a}</li>).join('')}</ul>
+      <h3>🐔 Conseils de prévention</h3>
+      <ul>${conseils.map(c => <li>${c}</li>).join('')}</ul>
+      <p><small>Température extérieure uniquement :
+      mesurer aussi la température réelle dans le poulailler.
+      Ces alertes ne constituent pas un diagnostic de maladie.</small></p>
+    `;
+
+  } catch (error) {
+    panneau.textContent =
+      'Météo indisponible : vérifiez votre connexion Internet.';
+  } finally {
+    bouton.disabled = false;
+    bouton.textContent = '🌦️ Météo & Alertes';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const bouton = document.getElementById('weatherBtn');
+  if (bouton) {
+    bouton.addEventListener('click', chargerMeteoSadikh);
+  }
+});
