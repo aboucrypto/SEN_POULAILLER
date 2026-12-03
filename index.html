@@ -17,7 +17,13 @@
   </header>
   <main>
     <section class="panel">
-      <div class="section-head"><h1>Tableau de bord</h1><button id="syncBtn" class="primary">Synchroniser</button></div>
+      <div class="section-head">
+  <h1>Tableau de bord</h1>
+  <div class="dashboard-actions">
+    <button id="weatherBtn" class="primary">🌦️ Météo & Alertes</button>
+    <button id="syncBtn" class="primary">Synchroniser</button>
+  </div>
+</div>
       <p id="syncInfo" class="muted">Vos saisies sont conservées sur cet appareil. Configurez Supabase pour activer le cloud.</p>
       <div class="stats">
         <article><small>Lots</small><b id="statLots">0</b></article>
