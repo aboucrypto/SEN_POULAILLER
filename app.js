@@ -999,3 +999,4 @@ if (document.readyState === 'loading') {
   window.renderMarketDirectory();
   window.renderMarketRegistration();
 }
+correction annuaire SADIKH.
