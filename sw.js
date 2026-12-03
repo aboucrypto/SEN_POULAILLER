@@ -1,4 +1,7 @@
-const CACHE = 'sadikh-poulailler-v4';
+const CACHE = 'sadikh-poulailler-v5';
+
+// Adresse réelle de l'application, y compris le sous-dossier GitHub
+const BASE = self.registration.scope;
 
 const CORE = [
   './',
@@ -7,26 +10,24 @@ const CORE = [
   './app.js',
   './manifest.webmanifest',
   './assets/logo.jpg'
-];
+].map(file => new URL(file, BASE).href);
 
-// INSTALLATION
+// INSTALLATION : mettre les fichiers essentiels en cache
 self.addEventListener('install', event => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
 
-      for (const file of CORE) {
-        try {
-          const response = await fetch(
-            new Request(file, { cache: 'reload' })
-          );
+      for (const url of CORE) {
+        const response = await fetch(
+          new Request(url, { cache: 'reload' })
+        );
 
-          if (response.ok) {
-            await cache.put(file, response);
-          }
-        } catch (error) {
-          console.log('Fichier non téléchargé :', file);
+        if (!response.ok) {
+          throw new Error('Impossible de télécharger : ' + url);
         }
+
+        await cache.put(url, response);
       }
 
       await self.skipWaiting();
@@ -64,7 +65,7 @@ self.addEventListener('fetch', event => {
     url.origin !== self.location.origin
   ) return;
 
-  // Pages HTML : priorité au réseau
+  // Navigation : réseau d'abord, cache ensuite
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
@@ -73,27 +74,36 @@ self.addEventListener('fetch', event => {
 
           if (response.ok) {
             const cache = await caches.open(CACHE);
-            await cache.put('./index.html', response.clone());
+            await cache.put(
+              new URL('./index.html', BASE).href,
+              response.clone()
+            );
           }
 
           return response;
         } catch (error) {
-          return await caches.match(request) ||
-                 await caches.match('./index.html') ||
-                 new Response('Application hors ligne.', {
-                   status: 503,
-                   headers: {
-                     'Content-Type': 'text/plain; charset=utf-8'
-                   }
-                 });
+          const cached =
+            await caches.match(request, { ignoreSearch: true }) ||
+            await caches.match(
+              new URL('./index.html', BASE).href
+            );
+
+          return cached || new Response(
+            'Application indisponible hors connexion. Ouvrez-la une fois avec Internet.',
+            {
+              status: 503,
+              headers: {
+                'Content-Type': 'text/plain; charset=utf-8'
+              }
+            }
+          );
         }
       })()
     );
     return;
   }
 
-  // JavaScript, CSS, images et autres fichiers :
-  // ne jamais remplacer un fichier par index.html.
+  // Fichiers : réseau d'abord, cache en cas de coupure
   event.respondWith(
     (async () => {
       try {
@@ -106,18 +116,20 @@ self.addEventListener('fetch', event => {
 
         return response;
       } catch (error) {
-        const saved = await caches.match(request, {
-          ignoreSearch: true
-        });
+        const saved = await caches.match(
+          request,
+          { ignoreSearch: true }
+        );
 
-        if (saved) return saved;
-
-        return new Response('Fichier indisponible hors ligne.', {
-          status: 503,
-          headers: {
-            'Content-Type': 'text/plain; charset=utf-8'
+        return saved || new Response(
+          'Fichier indisponible hors connexion.',
+          {
+            status: 503,
+            headers: {
+              'Content-Type': 'text/plain; charset=utf-8'
+            }
           }
-        });
+        );
       }
     })()
   );
@@ -141,10 +153,10 @@ self.addEventListener('push', event => {
       data.title || 'SADIKH SERVICES',
       {
         body: data.body || 'Consultez votre bulletin du poulailler.',
-        icon: './assets/logo.jpg',
-        badge: './assets/logo.jpg',
+        icon: new URL('./assets/logo.jpg', BASE).href,
+        badge: new URL('./assets/logo.jpg', BASE).href,
         tag: data.tag || 'sadikh-poulailler',
-        data: { url: './' }
+        data: { url: BASE }
       }
     )
   );
@@ -166,7 +178,7 @@ self.addEventListener('notificationclick', event => {
         }
       }
 
-      return clients.openWindow('./');
+      return clients.openWindow(BASE);
     })
   );
 });
