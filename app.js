@@ -1154,7 +1154,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <p>🌧️ Probabilité de pluie : ${rain} %</p>
         <hr>
         <h3>🐔 Alertes du poulailler</h3>
-        ${alerts.map(a => <p>${a}</p>).join('')}
+        ${alerts.map(a => '<p>' + a + '</p>').join('')}
         <small>Données météo indicatives. Ces alertes ne diagnostiquent pas les maladies.</small>
       `;
     } catch (error) {
