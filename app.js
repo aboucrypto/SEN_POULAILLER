@@ -506,6 +506,7 @@ async function syncNow(){
 function visibleRecords(a=read()){return a.filter(r=>!r.deleted&&!(r.payload&&r.payload._deleted))}
 function refreshStats(){
  const a=visibleRecords(),get=k=>a.filter(r=>r.module===k).map(r=>r.payload||{});
+   console.log('TEST SADIKH:', a.length, a.map(r=>r.module));
  const lots=get('lots'),sales=get('sales'),expenses=get('expenses'),deaths=get('deaths');
  const initial=lots.reduce((s,x)=>s+num(x.initial),0),sold=sales.reduce((s,x)=>s+num(x.qty),0),dead=deaths.reduce((s,x)=>s+num(x.qty),0);
  $('#statLots').textContent=lots.length;$('#statBirds').textContent=fmt(initial-sold-dead);
