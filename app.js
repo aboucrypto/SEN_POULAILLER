@@ -1000,3 +1000,12 @@ if (document.readyState === 'loading') {
   window.renderMarketDirectory();
   window.renderMarketRegistration();
 }
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('weatherBtn');
+
+  if (btn) {
+    btn.addEventListener('click', () => {
+      alert('Le bouton Météo fonctionne !');
+    });
+  }
+});
