@@ -55,3 +55,24 @@ th{background:#edf4ee;color:#24452d}
 footer{text-align:center;color:#7a867d;font-size:11px;padding:10px}
 @media(min-width:700px){.stats{grid-template-columns:repeat(6,1fr)}.form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:390px){.stats{grid-template-columns:repeat(2,1fr)}.section-head{align-items:flex-start;flex-direction:column}.gps-controls{grid-template-columns:1fr}.gps-map{height:250px}}
+/* Boutons du tableau de bord SADIKH */
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.dashboard-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  min-height: 42px;
+  cursor: pointer;
+}
+
+#weatherBtn {
+  background: #173f2a;
+  color: white;
+}
