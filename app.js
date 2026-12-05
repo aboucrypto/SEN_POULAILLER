@@ -1014,10 +1014,8 @@ results.innerHTML = data.map(p => {
             ${p.locality ? ' – ' + esc(p.locality) : ''}</p>
           <p>${esc(p.description || '')}</p>
           <div class="market-actions">
-         ${phone ? `<a class="market-phone" href="tel:${phone}">Appeler</a>` : ``}
-             ${whatsapp ? `<a class="market-whatsapp"
-  href="https://wa.me/${whatsapp}"
-  target="_blank" rel="noopener">WhatsApp</a>` : ''}
+        ${phone ? '<a class="market-phone" href="tel:' + phone + '">Appeler</a>' : ''}
+${whatsapp ? '<a class="market-whatsapp" href="https://wa.me/' + whatsapp + '" target="_blank" rel="noopener">WhatsApp</a>' : ''}
           </div>
         </article>
       `;
