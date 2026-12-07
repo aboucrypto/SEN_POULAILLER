@@ -862,19 +862,23 @@ if (document.readyState === "loading") {
    SADIKH MARCHE - ANNUAIRE PUBLIC
 ===================================== */
 
-/ INITIALISATION SADIKH SERVICES
-function initializeSadikh() {
-  // Charger les deux espaces SADIKH MARCHÉ
-  window.renderMarketDirectory();
-  window.renderMarketRegistration();
+/ INITIALISATION SADIKH MARCHÉ ET MÉTÉO
+function initializeSadikhServices() {
+  if (typeof window.renderMarketDirectory === 'function') {
+    window.renderMarketDirectory();
+  }
 
-  // Activer le bouton météo
+  if (typeof window.renderMarketRegistration === 'function') {
+    window.renderMarketRegistration();
+  }
+
   const btn = document.getElementById('weatherBtn');
-  if (!btn || btn.dataset.weatherReady === '1') return;
 
-  btn.dataset.weatherReady = '1';
+  if (!btn || btn.dataset.weatherBound === '1') return;
 
-  btn.addEventListener('click', async () => {
+  btn.dataset.weatherBound = '1';
+
+  btn.addEventListener('click', async function() {
     let panel = document.getElementById('weatherPanel');
 
     if (!panel) {
@@ -884,15 +888,17 @@ function initializeSadikh() {
         'background:#eef7ee;padding:15px;margin:15px 0;border-radius:12px;color:#173f2a;';
 
       const head = btn.closest('.section-head');
+      const main = document.querySelector('main') || document.body;
+
       if (head) {
         head.insertAdjacentElement('afterend', panel);
       } else {
-        document.querySelector('main')?.prepend(panel);
+        main.prepend(panel);
       }
     }
 
+    panel.innerHTML = 'Chargement de la météo de Kaolack...';
     btn.disabled = true;
-    panel.textContent = 'Chargement de la météo de Kaolack...';
 
     try {
       const url =
@@ -903,8 +909,9 @@ function initializeSadikh() {
         '&timezone=Africa%2FDakar&forecast_days=1';
 
       const response = await fetch(url);
+
       if (!response.ok) {
-        throw new Error('Service météo indisponible.');
+        throw new Error('Service météo indisponible');
       }
 
       const data = await response.json();
@@ -919,17 +926,17 @@ function initializeSadikh() {
       const alerts = [];
 
       if (temp >= 35) {
-        alerts.push('🚨 Forte chaleur : augmente la ventilation et vérifie l’eau.');
+        alerts.push('🚨 Forte chaleur : augmente la ventilation et vérifie l’eau des poulets.');
       } else if (temp >= 32) {
-        alerts.push('⚠️ Chaleur élevée : surveille le halètement des poulets.');
+        alerts.push('⚠️ Chaleur élevée : surveille le halètement et l’accès à l’eau.');
       }
 
       if (humid >= 75) {
-        alerts.push('⚠️ Humidité élevée : surveille la litière.');
+        alerts.push('⚠️ Humidité élevée : surveille la litière et la ventilation.');
       }
 
       if (rain >= 60) {
-        alerts.push('🌧️ Risque de pluie : protège le bâtiment.');
+        alerts.push('🌧️ Risque de pluie : protège le bâtiment contre les infiltrations.');
       }
 
       if (alerts.length === 0) {
@@ -941,12 +948,12 @@ function initializeSadikh() {
         <p>🌡️ Température : <strong>${temp} °C</strong></p>
         <p>💧 Humidité : <strong>${humid} %</strong></p>
         <p>💨 Vent : <strong>${wind} km/h</strong></p>
-        <p>Maximum prévu : ${d.temperature_2m_max[0]} °C</p>
-        <p>Minimum prévu : ${d.temperature_2m_min[0]} °C</p>
+        <p>🌡️ Maximum prévu : ${d.temperature_2m_max[0]} °C</p>
+        <p>🌡️ Minimum prévu : ${d.temperature_2m_min[0]} °C</p>
         <p>🌧️ Probabilité de pluie : ${rain} %</p>
         <hr>
         <h3>🐔 Alertes du poulailler</h3>
-        ${alerts.map(a => '<p>' + esc(a) + '</p>').join('')}
+        ${alerts.map(a => '<p>' + a + '</p>').join('')}
         <small>Données météo indicatives. Ces alertes ne diagnostiquent pas les maladies.</small>
       `;
 
@@ -954,15 +961,19 @@ function initializeSadikh() {
       panel.textContent =
         'Erreur météo : ' + error.message +
         '. Vérifie ta connexion Internet.';
+
     } finally {
       btn.disabled = false;
     }
   });
 }
 
-// Attendre que la page soit prête
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initializeSadikh);
+  document.addEventListener(
+    'DOMContentLoaded',
+    initializeSadikhServices,
+    { once: true }
+  );
 } else {
-  initializeSadikh();
+  initializeSadikhServices();
 }
