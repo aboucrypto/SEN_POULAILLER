@@ -1,4 +1,4 @@
-const CACHE = 'sadikh-poulailler-v5';
+const CACHE = 'sadikh-poulailler-v6';
 
 // Adresse réelle de l'application, y compris le sous-dossier GitHub
 const BASE = self.registration.scope;
