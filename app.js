@@ -862,7 +862,7 @@ if (document.readyState === "loading") {
    SADIKH MARCHE - ANNUAIRE PUBLIC
 ===================================== */
 
-/ INITIALISATION SADIKH MARCHÉ ET MÉTÉO
+// INITIALISATION SADIKH MARCHÉ ET MÉTÉO
 function initializeSadikhServices() {
   if (typeof window.renderMarketDirectory === 'function') {
     window.renderMarketDirectory();
