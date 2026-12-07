@@ -862,131 +862,107 @@ if (document.readyState === "loading") {
    SADIKH MARCHE - ANNUAIRE PUBLIC
 ===================================== */
 
-window.renderMarketDirectory = async function() {
-  if (document.getElementById('sadikhMarketDirectory')) return;
+/ INITIALISATION SADIKH SERVICES
+function initializeSadikh() {
+  // Charger les deux espaces SADIKH MARCHÉ
+  window.renderMarketDirectory();
+  window.renderMarketRegistration();
 
-  const section = document.createElement('section');
-  section.id = 'sadikhMarketDirectory';
+  // Activer le bouton météo
+  const btn = document.getElementById('weatherBtn');
+  if (!btn || btn.dataset.weatherReady === '1') return;
 
-  section.innerHTML = `
-    <style>
-      #sadikhMarketDirectory {
-        max-width: 900px;
-        margin: 25px auto;
-        padding: 20px;
-        color: #173f2a;
-        font-family: Arial, sans-serif;
+  btn.dataset.weatherReady = '1';
+
+  btn.addEventListener('click', async () => {
+    let panel = document.getElementById('weatherPanel');
+
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'weatherPanel';
+      panel.style.cssText =
+        'background:#eef7ee;padding:15px;margin:15px 0;border-radius:12px;color:#173f2a;';
+
+      const head = btn.closest('.section-head');
+      if (head) {
+        head.insertAdjacentElement('afterend', panel);
+      } else {
+        document.querySelector('main')?.prepend(panel);
       }
-      #sadikhMarketDirectory .market-card {
-        background: white;
-        border: 1px solid #dce8df;
-        border-radius: 12px;
-        padding: 16px;
-        margin: 12px 0;
-      }
-      #sadikhMarketDirectory .market-actions a {
-        display: inline-block;
-        padding: 10px 14px;
-        margin: 8px 6px 0 0;
-        border-radius: 8px;
-        color: white;
-        text-decoration: none;
-        font-weight: bold;
-      }
-      #sadikhMarketDirectory .market-phone {
-        background: #176b3a;
-      }
-      #sadikhMarketDirectory .market-whatsapp {
-        background: #168b45;
-      }
-    </style>
-
-    <h2>🐔 SADIKH MARCHÉ</h2>
-    <h3>Professionnels et vendeurs disponibles</h3>
-    <p id="marketDirectoryInfo">Chargement des professionnels...</p>
-    <div id="marketDirectoryResults"></div>
-  `;
-
-  const container = document.querySelector('main') ||
-                    document.querySelector('#app') ||
-                    document.body;
-
-  const view = document.querySelector('#view');
-
-  if (view && view.parentElement === container) {
-    view.insertAdjacentElement('afterend', section);
-  } else {
-    container.insertBefore(section, container.firstChild);
-  }
-
-  const info = section.querySelector('#marketDirectoryInfo');
-  const results = section.querySelector('#marketDirectoryResults');
-
-  try {
-    const sb = initClient();
-
-    if (!sb) {
-      throw new Error('Configurez Supabase dans les paramètres.');
     }
 
-    const { data, error } = await sb
-      .from('professionals')
-      .select('business_name,category,phone,whatsapp,locality,neighborhood,description')
-      .eq('status', 'approved')
-      .order('business_name');
+    btn.disabled = true;
+    panel.textContent = 'Chargement de la météo de Kaolack...';
 
-    if (error) throw error;
+    try {
+      const url =
+        'https://api.open-meteo.com/v1/forecast' +
+        '?latitude=14.15&longitude=-16.07' +
+        '&current=temperature_2m,relative_humidity_2m,wind_speed_10m' +
+        '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+        '&timezone=Africa%2FDakar&forecast_days=1';
 
-    if (!data || data.length === 0) {
-      info.textContent = 'Aucun professionnel approuvé pour le moment.';
-      return;
-    }
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Service météo indisponible.');
+      }
 
-    const categoryNames = {
-      vendeur: 'Vendeur',
-      revendeur: 'Revendeur',
-      restaurant: 'Restaurant',
-      fast_food: 'Fast-food',
-      traiteur: 'Traiteur',
-      professionnel_avicole: 'Professionnel avicole'
-    };
+      const data = await response.json();
+      const c = data.current;
+      const d = data.daily;
 
-    function cleanNumber(value) {
-      let n = String(value || '').replace(/\D/g, '');
-      if (n.startsWith('00')) n = n.slice(2);
-      if (n.startsWith('0')) n = '221' + n.slice(1);
-      else if (n.length === 9) n = '221' + n;
-      return n;
-    }
+      const temp = Math.round(c.temperature_2m);
+      const humid = Math.round(c.relative_humidity_2m);
+      const wind = Math.round(c.wind_speed_10m);
+      const rain = d.precipitation_probability_max[0];
 
-    results.innerHTML = data.map(p => {
-      const phone = cleanNumber(p.phone);
-      const whatsapp = cleanNumber(p.whatsapp || p.phone);
+      const alerts = [];
 
-      return `
-        <article class="market-card">
-          <h3>${esc(p.business_name)}</h3>
-          <p><strong>Activité :</strong>
-            ${esc(categoryNames[p.category] || p.category || '')}</p>
-          <p><strong>Localité :</strong>
-            ${esc(p.neighborhood || '')}
-            ${p.locality ? ' – ' + esc(p.locality) : ''}</p>
-          <p>${esc(p.description || '')}</p>
-          <div class="market-actions">
-         ${phone ? `<a class="market-phone" href="tel:${phone}">Appeler</a>` : ``}
-             ${whatsapp ? `<a class="market-whatsapp"
-  href="https://wa.me/${whatsapp}"
-  target="_blank" rel="noopener">WhatsApp</a>` : ''}
-          </div>
-        </article>
+      if (temp >= 35) {
+        alerts.push('🚨 Forte chaleur : augmente la ventilation et vérifie l’eau.');
+      } else if (temp >= 32) {
+        alerts.push('⚠️ Chaleur élevée : surveille le halètement des poulets.');
+      }
+
+      if (humid >= 75) {
+        alerts.push('⚠️ Humidité élevée : surveille la litière.');
+      }
+
+      if (rain >= 60) {
+        alerts.push('🌧️ Risque de pluie : protège le bâtiment.');
+      }
+
+      if (alerts.length === 0) {
+        alerts.push('✅ Pas d’alerte météo particulière selon ces seuils.');
+      }
+
+      panel.innerHTML = `
+        <h3>🌦️ Météo – Kaolack</h3>
+        <p>🌡️ Température : <strong>${temp} °C</strong></p>
+        <p>💧 Humidité : <strong>${humid} %</strong></p>
+        <p>💨 Vent : <strong>${wind} km/h</strong></p>
+        <p>Maximum prévu : ${d.temperature_2m_max[0]} °C</p>
+        <p>Minimum prévu : ${d.temperature_2m_min[0]} °C</p>
+        <p>🌧️ Probabilité de pluie : ${rain} %</p>
+        <hr>
+        <h3>🐔 Alertes du poulailler</h3>
+        ${alerts.map(a => '<p>' + esc(a) + '</p>').join('')}
+        <small>Données météo indicatives. Ces alertes ne diagnostiquent pas les maladies.</small>
       `;
-    }).join('');
 
-    info.textContent = data.length + ' professionnel(s) approuvé(s).';
+    } catch (error) {
+      panel.textContent =
+        'Erreur météo : ' + error.message +
+        '. Vérifie ta connexion Internet.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
 
-  } catch (error) {
-    console.error('Annuaire SADIKH MARCHÉ :', error);
-    info.textContent = 'Erreur de chargement : ' + error.message;
-  }
-};
-
+// Attendre que la page soit prête
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializeSadikh);
+} else {
+  initializeSadikh();
+}
