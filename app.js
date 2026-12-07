@@ -918,18 +918,19 @@ function initializeSadikhServices() {
       const c = data.current;
       const d = data.daily;
 
-      const temp = Math.round(c.temperature_2m);
-      const humid = Math.round(c.relative_humidity_2m);
-      const wind = Math.round(c.wind_speed_10m);
-      const rain = d.precipitation_probability_max[0];
+    const temp = Math.round(c.temperature_2m);
+const maxTemp = Math.round(d.temperature_2m_max[0]);
+const humid = Math.round(c.relative_humidity_2m);
+const wind = Math.round(c.wind_speed_10m);
+const rain = d.precipitation_probability_max[0];
 
       const alerts = [];
 
-      if (temp >= 35) {
-        alerts.push('🚨 Forte chaleur : augmente la ventilation et vérifie l’eau des poulets.');
-      } else if (temp >= 32) {
-        alerts.push('⚠️ Chaleur élevée : surveille le halètement et l’accès à l’eau.');
-      }
+      if (temp >= 35 || maxTemp >= 35) {
+  alerts.push('🚨 Forte chaleur actuelle ou prévue : augmente la ventilation et vérifie régulièrement l’eau des poulets.');
+} else if (temp >= 32 || maxTemp >= 32) {
+  alerts.push('⚠️ Chaleur élevée actuelle ou prévue : surveille le halètement et l’accès à l’eau.');
+}
 
       if (humid >= 75) {
         alerts.push('⚠️ Humidité élevée : surveille la litière et la ventilation.');
