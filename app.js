@@ -1006,16 +1006,24 @@ window.renderMarketDirectory = async function() {
         </p>`;
       return;
     }
+esults.innerHTML = filtered.map(p => {
+  const phone = cleanNumber(p.phone);
+  const whatsapp = cleanNumber(p.whatsapp || p.phone);
 
-    results.innerHTML = filtered.map(p => {
-      const phone = cleanNumber(p.phone);
-      const whatsapp = cleanNumber(p.whatsapp || p.phone);
-
-      <CodeBlock language="javascript" editable>
-return `
-DIL0`;
+  return '<article style="padding:15px;margin:12px 0;border:1px solid #dce8df;border-radius:12px;">' +
+    '<h3>' + safe(p.business_name) + '</h3>' +
+    '<p><strong>Activité :</strong> ' + safe(p.category) + '</p>' +
+    '<p><strong>Localité :</strong> ' + safe(p.locality) + '</p>' +
+    '<p><strong>Quartier :</strong> ' + safe(p.neighborhood || 'Non renseigné') + '</p>' +
+    '<p><strong>Description :</strong> ' + safe(p.description) + '</p>' +
+    '<p><strong>Téléphone :</strong> ' + safe(p.phone) + '</p>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+    (phone ? '<a href="tel:' + phone + '">Appeler</a>' : '') +
+    (whatsapp ? '<a href="https://wa.me/' + whatsapp + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>' : '') +
+    '</div></article>';
 }).join("");
-</CodeBlock>
+  async function loadProfessionals() {
+    results.textContent = "Chargement des professionnels...";
 
   async function loadProfessionals() {
     results.textContent = "Chargement des professionnels...";
