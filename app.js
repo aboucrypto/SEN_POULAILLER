@@ -1255,3 +1255,7 @@ window.renderMarketDirectory = async function() {
 
   await loadProfessionals();
 };
+    document.addEventListener('DOMContentLoaded', function () {
+  console.log('SADIKH : initialisation du tableau de bord');
+  refreshStats();
+}); 
