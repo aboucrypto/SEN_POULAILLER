@@ -858,6 +858,160 @@ if (document.readyState === "loading") {
 } else {
   window.renderMarketRegistration();
 }
+window.renderMarketDirectory = async function() {
+  if (document.getElementById("sadikhMarketDirectory")) return;
+
+  const section = document.createElement("section");
+  section.id = "sadikhMarketDirectory";
+
+  section.style.cssText = `
+    max-width:900px;
+    margin:20px auto;
+    padding:18px;
+    background:#fff;
+    color:#173f2a;
+    border:1px solid #dce8df;
+    border-radius:16px;
+    font-family:Arial,sans-serif;
+    box-sizing:border-box;
+  `;
+
+  section.innerHTML = `
+    <h2>🛒 SADIKH MARCHÉ</h2>
+    <p>Annuaire des professionnels et commerces</p>
+
+    <input id="marketSearch"
+      type="search"
+      placeholder="Rechercher un nom, quartier ou localité..."
+      style="width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:8px;">
+
+    <select id="marketCategory"
+      style="width:100%;padding:12px;margin-bottom:12px;border:1px solid #ccc;border-radius:8px;">
+      <option value="">Toutes les catégories</option>
+      <option value="vendeur">Vendeurs</option>
+      <option value="revendeur">Revendeurs</option>
+      <option value="restaurant">Restaurants</option>
+      <option value="fast_food">Fast-foods</option>
+      <option value="traiteur">Traiteurs</option>
+      <option value="professionnel_avicole">Professionnels avicoles</option>
+    </select>
+
+    <div id="marketResults" aria-live="polite">
+      Chargement des professionnels...
+    </div>
+
+    <button id="marketReload"
+      style="width:100%;padding:13px;margin-top:15px;background:#176b3a;color:white;border:0;border-radius:8px;">
+      🔄 Actualiser l'annuaire
+    </button>
+  `;
+
+  document.body.appendChild(section);
+
+  const results = section.querySelector("#marketResults");
+  const search = section.querySelector("#marketSearch");
+  const category = section.querySelector("#marketCategory");
+
+  let professionals = [];
+
+  function safe(value) {
+    return String(value || "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    })[c]);
+  }
+
+  function cleanNumber(value) {
+    let n = String(value || "").replace(/\D/g, "");
+    if (n.startsWith("00")) n = n.slice(2);
+    if (n.startsWith("0")) n = "221" + n.slice(1);
+    else if (n.length === 9) n = "221" + n;
+    return n;
+  }
+
+  function display() {
+    const term = search.value.trim().toLowerCase();
+    const selected = category.value;
+
+    const filtered = professionals.filter(p => {
+      const content = [
+        p.business_name,
+        p.category,
+        p.locality,
+        p.neighborhood,
+        p.description
+      ].join(" ").toLowerCase();
+
+      return content.includes(term) &&
+        (!selected || p.category === selected);
+    });
+
+    if (!filtered.length) {
+      results.innerHTML = `
+        <p style="padding:15px;background:#f3f7f3;border-radius:8px;">
+          Aucun professionnel approuvé trouvé.
+        </p>`;
+      return;
+    }
+
+    results.innerHTML = filtered.map(p => {
+      const phone = cleanNumber(p.phone);
+      const whatsapp = cleanNumber(p.whatsapp || p.phone);
+
+      return `
+        <article style="padding:15px;margin:12px 0;border:1px solid #dce8df;border-radius:12px;">
+          <h3>${safe(p.business_name)}</h3>
+          <p><strong>Activité :</strong> ${safe(p.category)}</p>
+          <p><strong>Localité :</strong> ${safe(p.locality)}</p>
+          <p><strong>Quartier :</strong> ${safe(p.neighborhood || "Non renseigné")}</p>
+          <p><strong>Description :</strong> ${safe(p.description)}</p>
+          <p><strong>Téléphone :</strong> ${safe(p.phone)}</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            ${phone ? <a href="tel:${phone}" style="background:#176b3a;color:white;padding:10px;border-radius:7px;text-decoration:none;">📞 Appeler</a> : ""}
+            ${whatsapp ? <a href="https://wa.me/${whatsapp}" target="_blank" rel="noopener noreferrer" style="background:#168b50;color:white;padding:10px;border-radius:7px;text-decoration:none;">WhatsApp</a> : ""}
+          </div>
+        </article>`;
+    }).join("");
+  }
+
+  async function loadProfessionals() {
+    results.textContent = "Chargement des professionnels...";
+
+    try {
+      const sb = initClient();
+
+      if (!sb) {
+        throw new Error("Connexion Supabase indisponible.");
+      }
+
+      const { data, error } = await sb
+        .from("professionals")
+        .select("business_name,category,phone,whatsapp,locality,neighborhood,description")
+        .eq("status", "approved")
+        .order("business_name", { ascending: true });
+
+      if (error) throw error;
+
+      professionals = data || [];
+      display();
+
+    } catch (error) {
+      results.textContent =
+        "Erreur de chargement : " + error.message;
+    }
+  }
+
+  search.addEventListener("input", display);
+  category.addEventListener("change", display);
+
+  section.querySelector("#marketReload")
+    .addEventListener("click", loadProfessionals);
+
+  await loadProfessionals();
+};
 /* =====================================
    SADIKH MARCHE - ANNUAIRE PUBLIC
 ===================================== */
@@ -978,3 +1132,4 @@ if (document.readyState === 'loading') {
 } else {
   initializeSadikhServices();
 }
+
