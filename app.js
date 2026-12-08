@@ -36,16 +36,23 @@ function ageFromDate(dateValue){
  return {days,weeks:Math.floor(days/7),remaining:days%7};
 }
 function refreshLotAges(){
- const target=$('#lotAges'); if(!target) return;
- const lots=visibleRecords().filter(r=>r.module==='lots');
- if(!lots.length){target.innerHTML='<div class="empty">Aucun lot enregistré.</div>';return}
- target.innerHTML=lots.map(r=>{
-  const p=r.payload||{},age=ageFromDate(p.date);
-  const ageText=age?`${age.weeks} semaine(s) et ${age.remaining} jour(s)`:'Date d’arrivée non renseignée';
-  const daysText=age?`${age.days} jour(s) au total`:'';
-  return `<article class="age-card"><strong>${esc(p.code||'Lot sans code')}</strong><div class="age-value">${ageText}</div><div class="age-sub">${daysText}${p.breed?' • '+esc(p.breed):''}</div></article>`;
- }).join('');
-}
+ results.innerHTML = filtered.map(p => {
+  const phone = cleanNumber(p.phone);
+  const whatsapp = cleanNumber(p.whatsapp || p.phone);
+
+  return '<article style="padding:15px;margin:12px 0;border:1px solid #dce8df;border-radius:12px;">' +
+    '<h3>' + safe(p.business_name) + '</h3>' +
+    '<p><strong>Activité :</strong> ' + safe(p.category) + '</p>' +
+    '<p><strong>Localité :</strong> ' + safe(p.locality) + '</p>' +
+    '<p><strong>Quartier :</strong> ' + safe(p.neighborhood || "Non renseigné") + '</p>' +
+    '<p><strong>Description :</strong> ' + safe(p.description) + '</p>' +
+    '<p><strong>Téléphone :</strong> ' + safe(p.phone) + '</p>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+    (phone ? '<a href="tel:' + phone + '" style="background:#176b3a;color:white;padding:10px;border-radius:7px;text-decoration:none;">Appeler</a>' : '') +
+    (whatsapp ? '<a href="https://wa.me/' + whatsapp + '" target="_blank" rel="noopener noreferrer" style="background:#168b50;color:white;padding:10px;border-radius:7px;text-decoration:none;">WhatsApp</a>' : '') +
+    '</div>' +
+    '</article>';
+}).join("");
 function renderModule(key){
   current = key;
 
