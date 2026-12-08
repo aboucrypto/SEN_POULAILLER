@@ -35,24 +35,35 @@ function ageFromDate(dateValue){
  const days=Math.max(0,Math.floor((now-start)/86400000));
  return {days,weeks:Math.floor(days/7),remaining:days%7};
 }
-function refreshLotAges(){
- results.innerHTML = filtered.map(p => {
-  const phone = cleanNumber(p.phone);
-  const whatsapp = cleanNumber(p.whatsapp || p.phone);
+function refreshLotAges() {
+  const container = document.getElementById('lotAges');
+  if (!container) return;
 
-  return '<article style="padding:15px;margin:12px 0;border:1px solid #dce8df;border-radius:12px;">' +
-    '<h3>' + safe(p.business_name) + '</h3>' +
-    '<p><strong>Activité :</strong> ' + safe(p.category) + '</p>' +
-    '<p><strong>Localité :</strong> ' + safe(p.locality) + '</p>' +
-    '<p><strong>Quartier :</strong> ' + safe(p.neighborhood || "Non renseigné") + '</p>' +
-    '<p><strong>Description :</strong> ' + safe(p.description) + '</p>' +
-    '<p><strong>Téléphone :</strong> ' + safe(p.phone) + '</p>' +
-    '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
-    (phone ? '<a href="tel:' + phone + '" style="background:#176b3a;color:white;padding:10px;border-radius:7px;text-decoration:none;">Appeler</a>' : '') +
-    (whatsapp ? '<a href="https://wa.me/' + whatsapp + '" target="_blank" rel="noopener noreferrer" style="background:#168b50;color:white;padding:10px;border-radius:7px;text-decoration:none;">WhatsApp</a>' : '') +
-    '</div>' +
-    '</article>';
-}).join("");
+  const lots = visibleRecords()
+    .filter(r => r.module === 'lots')
+    .map(r => r.payload || {});
+
+  if (!lots.length) {
+    container.innerHTML = '<p>Aucun lot enregistré.</p>';
+    return;
+  }
+
+  container.innerHTML = lots.map(lot => {
+    const age = ageFromDate(lot.date);
+
+    const ageText = age
+      ? age.weeks + ' semaine(s) et ' +
+        age.remaining + ' jour(s) — ' +
+        age.days + ' jours au total'
+      : 'Date non renseignée';
+
+    return '<div class="hint">' +
+      '<strong>' + esc(lot.code || 'Lot sans code') + '</strong>' +
+      '<p>Effectif initial : ' + esc(lot.initial || 0) + '</p>' +
+      '<p>Âge : ' + ageText + '</p>' +
+      '</div>';
+  }).join('');
+}
 function renderModule(key){
   current = key;
 
@@ -1090,120 +1101,157 @@ async function loadProfessionals() {
    SADIKH MARCHE - ANNUAIRE PUBLIC
 ===================================== */
 
-// INITIALISATION SADIKH MARCHÉ ET MÉTÉO
-function initializeSadikhServices() {
-  if (typeof window.renderMarketDirectory === 'function') {
-    window.renderMarketDirectory();
+window.renderMarketDirectory = async function() {
+
+  if (document.getElementById('sadikhMarketDirectory')) return;
+
+  const section = document.createElement('section');
+  section.id = 'sadikhMarketDirectory';
+
+  section.style.cssText =
+    'max-width:900px;margin:20px auto;padding:18px;' +
+    'background:#fff;color:#173f2a;border:1px solid #dce8df;' +
+    'border-radius:16px;font-family:Arial,sans-serif;box-sizing:border-box;';
+
+  section.innerHTML =
+    '<h2>🛒 SADIKH MARCHÉ</h2>' +
+    '<p>Annuaire des vendeurs, restaurants et traiteurs</p>' +
+
+    '<input id="marketSearch" type="search" ' +
+    'placeholder="Rechercher un nom, quartier ou localité..." ' +
+    'style="width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:8px;">' +
+
+    '<select id="marketCategory" ' +
+    'style="width:100%;padding:12px;margin-bottom:12px;border:1px solid #ccc;border-radius:8px;">' +
+    '<option value="">Toutes les catégories</option>' +
+    '<option value="vendeur">Vendeurs</option>' +
+    '<option value="revendeur">Revendeurs</option>' +
+    '<option value="restaurant">Restaurants</option>' +
+    '<option value="fast_food">Fast-foods</option>' +
+    '<option value="traiteur">Traiteurs</option>' +
+    '<option value="professionnel_avicole">Professionnels avicoles</option>' +
+    '</select>' +
+
+    '<div id="marketResults">Chargement des professionnels...</div>' +
+
+    '<button type="button" id="marketReload" ' +
+    'style="width:100%;padding:13px;margin-top:15px;background:#176b3a;color:white;border:0;border-radius:8px;">' +
+    '🔄 Actualiser l’annuaire</button>';
+
+  const container =
+    document.querySelector('#view') ||
+    document.querySelector('main') ||
+    document.body;
+
+  container.appendChild(section);
+
+  const results = section.querySelector('#marketResults');
+  const search = section.querySelector('#marketSearch');
+  const category = section.querySelector('#marketCategory');
+  const reload = section.querySelector('#marketReload');
+
+  let professionals = [];
+
+  function safe(value) {
+    return String(value || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[c]);
   }
 
-  if (typeof window.renderMarketRegistration === 'function') {
-    window.renderMarketRegistration();
-  }
+  function cleanNumber(value) {
+    let n = String(value || '').replace(/\D/g, '');
 
-  const btn = document.getElementById('weatherBtn');
+    if (n.startsWith('00')) n = n.slice(2);
 
-  if (!btn || btn.dataset.weatherBound === '1') return;
-
-  btn.dataset.weatherBound = '1';
-
-  btn.addEventListener('click', async function() {
-    let panel = document.getElementById('weatherPanel');
-
-    if (!panel) {
-      panel = document.createElement('div');
-      panel.id = 'weatherPanel';
-      panel.style.cssText =
-        'background:#eef7ee;padding:15px;margin:15px 0;border-radius:12px;color:#173f2a;';
-
-      const head = btn.closest('.section-head');
-      const main = document.querySelector('main') || document.body;
-
-      if (head) {
-        head.insertAdjacentElement('afterend', panel);
-      } else {
-        main.prepend(panel);
-      }
+    if (n.startsWith('0')) {
+      n = '221' + n.slice(1);
+    } else if (n.length === 9) {
+      n = '221' + n;
     }
 
-    panel.innerHTML = 'Chargement de la météo de Kaolack...';
-    btn.disabled = true;
+    return n;
+  }
+
+  function display() {
+    const term = search.value.trim().toLowerCase();
+    const selected = category.value;
+
+    const filtered = professionals.filter(p => {
+      const content = [
+        p.business_name,
+        p.category,
+        p.locality,
+        p.neighborhood,
+        p.description
+      ].join(' ').toLowerCase();
+
+      return content.includes(term) &&
+        (!selected || p.category === selected);
+    });
+
+    if (!filtered.length) {
+      results.innerHTML =
+        '<p style="padding:15px;background:#f3f7f3;border-radius:8px;">' +
+        'Aucun professionnel approuvé trouvé.</p>';
+      return;
+    }
+
+    results.innerHTML = filtered.map(p => {
+      const phone = cleanNumber(p.phone);
+      const whatsapp = cleanNumber(p.whatsapp || p.phone);
+
+      return '<article style="padding:15px;margin:12px 0;border:1px solid #dce8df;border-radius:12px;">' +
+        '<h3>' + safe(p.business_name) + '</h3>' +
+        '<p><strong>Activité :</strong> ' + safe(p.category) + '</p>' +
+        '<p><strong>Localité :</strong> ' + safe(p.locality) + '</p>' +
+        '<p><strong>Quartier :</strong> ' + safe(p.neighborhood || 'Non renseigné') + '</p>' +
+        '<p><strong>Description :</strong> ' + safe(p.description) + '</p>' +
+        '<p><strong>Téléphone :</strong> ' + safe(p.phone) + '</p>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+        (phone ? '<a href="tel:' + phone + '" style="background:#176b3a;color:white;padding:10px;border-radius:7px;text-decoration:none;">📞 Appeler</a>' : '') +
+        (whatsapp ? '<a href="https://wa.me/' + whatsapp + '" target="_blank" rel="noopener noreferrer" style="background:#168b50;color:white;padding:10px;border-radius:7px;text-decoration:none;">WhatsApp</a>' : '') +
+        '</div></article>';
+    }).join('');
+  }
+
+  async function loadProfessionals() {
+    results.textContent = 'Chargement des professionnels...';
+    reload.disabled = true;
 
     try {
-      const url =
-        'https://api.open-meteo.com/v1/forecast' +
-        '?latitude=14.15&longitude=-16.07' +
-        '&current=temperature_2m,relative_humidity_2m,wind_speed_10m' +
-        '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
-        '&timezone=Africa%2FDakar&forecast_days=1';
+      const sb = initClient();
 
-      const response = await fetch(url);
-
-      if (!response.ok) {
-        throw new Error('Service météo indisponible');
+      if (!sb) {
+        throw new Error('Connexion Supabase indisponible. Vérifiez les paramètres.');
       }
 
-      const data = await response.json();
-      const c = data.current;
-      const d = data.daily;
+      const { data, error } = await sb
+        .from('professionals')
+        .select('business_name,category,phone,whatsapp,locality,neighborhood,description')
+        .eq('status', 'approved')
+        .order('business_name', { ascending: true });
 
-    const temp = Math.round(c.temperature_2m);
-const maxTemp = Math.round(d.temperature_2m_max[0]);
-const humid = Math.round(c.relative_humidity_2m);
-const wind = Math.round(c.wind_speed_10m);
-const rain = d.precipitation_probability_max[0];
+      if (error) throw error;
 
-      const alerts = [];
-
-      if (temp >= 35 || maxTemp >= 35) {
-  alerts.push('🚨 Forte chaleur actuelle ou prévue : augmente la ventilation et vérifie régulièrement l’eau des poulets.');
-} else if (temp >= 32 || maxTemp >= 32) {
-  alerts.push('⚠️ Chaleur élevée actuelle ou prévue : surveille le halètement et l’accès à l’eau.');
-}
-
-      if (humid >= 75) {
-        alerts.push('⚠️ Humidité élevée : surveille la litière et la ventilation.');
-      }
-
-      if (rain >= 60) {
-        alerts.push('🌧️ Risque de pluie : protège le bâtiment contre les infiltrations.');
-      }
-
-      if (alerts.length === 0) {
-        alerts.push('✅ Pas d’alerte météo particulière selon ces seuils.');
-      }
-
-      panel.innerHTML = `
-        <h3>🌦️ Météo – Kaolack</h3>
-        <p>🌡️ Température : <strong>${temp} °C</strong></p>
-        <p>💧 Humidité : <strong>${humid} %</strong></p>
-        <p>💨 Vent : <strong>${wind} km/h</strong></p>
-        <p>🌡️ Maximum prévu : ${d.temperature_2m_max[0]} °C</p>
-        <p>🌡️ Minimum prévu : ${d.temperature_2m_min[0]} °C</p>
-        <p>🌧️ Probabilité de pluie : ${rain} %</p>
-        <hr>
-        <h3>🐔 Alertes du poulailler</h3>
-        ${alerts.map(a => '<p>' + a + '</p>').join('')}
-        <small>Données météo indicatives. Ces alertes ne diagnostiquent pas les maladies.</small>
-      `;
+      professionals = data || [];
+      display();
 
     } catch (error) {
-      panel.textContent =
-        'Erreur météo : ' + error.message +
-        '. Vérifie ta connexion Internet.';
+      results.textContent =
+        'Erreur de chargement : ' + error.message;
 
     } finally {
-      btn.disabled = false;
+      reload.disabled = false;
     }
-  });
-}
+  }
 
-if (document.readyState === 'loading') {
-  document.addEventListener(
-    'DOMContentLoaded',
-    initializeSadikhServices,
-    { once: true }
-  );
-} else {
-  initializeSadikhServices();
-}
+  search.addEventListener('input', display);
+  category.addEventListener('change', display);
+  reload.addEventListener('click', loadProfessionals);
 
+  await loadProfessionals();
+};
