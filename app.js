@@ -1006,7 +1006,7 @@ window.renderMarketDirectory = async function() {
         </p>`;
       return;
     }
-esults.innerHTML = filtered.map(p => {
+results.innerHTML = filtered.map(p => {
   const phone = cleanNumber(p.phone);
   const whatsapp = cleanNumber(p.whatsapp || p.phone);
 
@@ -1017,11 +1017,37 @@ esults.innerHTML = filtered.map(p => {
     '<p><strong>Quartier :</strong> ' + safe(p.neighborhood || 'Non renseigné') + '</p>' +
     '<p><strong>Description :</strong> ' + safe(p.description) + '</p>' +
     '<p><strong>Téléphone :</strong> ' + safe(p.phone) + '</p>' +
-    '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+    '<div>' +
     (phone ? '<a href="tel:' + phone + '">Appeler</a>' : '') +
     (whatsapp ? '<a href="https://wa.me/' + whatsapp + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>' : '') +
     '</div></article>';
 }).join("");
+
+async function loadProfessionals() {
+  results.textContent = "Chargement des professionnels...";
+
+  try {
+    const sb = initClient();
+
+    if (!sb) {
+      throw new Error("Connexion Supabase indisponible.");
+    }
+
+    const { data, error } = await sb
+      .from("professionals")
+      .select("business_name,category,phone,whatsapp,locality,neighborhood,description")
+      .eq("status", "approved")
+      .order("business_name", { ascending: true });
+
+    if (error) throw error;
+
+    professionals = data || [];
+    display();
+
+  } catch (error) {
+    results.textContent = "Erreur de chargement : " + error.message;
+  }
+}
   async function loadProfessionals() {
     results.textContent = "Chargement des professionnels...";
 
