@@ -579,6 +579,21 @@ async function syncNow(){
  }
 }
 function visibleRecords(a=read()){return a.filter(r=>!r.deleted&&!(r.payload&&r.payload._deleted))}
+window.testSadikh = function() {
+  const data = read();
+
+  const info = {
+    stockage: localStorage.getItem(DBKEY) !== null,
+    total: data.length,
+    lots: data.filter(r => r.module === 'lots').length,
+    ventes: data.filter(r => r.module === 'sales').length,
+    depenses: data.filter(r => r.module === 'expenses').length,
+    mortalites: data.filter(r => r.module === 'deaths').length
+  };
+
+  console.table(info);
+  return info;
+};
 function refreshStats() {
   const records = read();
   const a = visibleRecords(records);
