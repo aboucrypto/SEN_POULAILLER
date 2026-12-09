@@ -82,11 +82,11 @@ self.addEventListener('fetch', event => {
 
           return response;
         } catch (error) {
-          const cached =
-            await caches.match(request, { ignoreSearch: true }) ||
-            await caches.match(
-              new URL('./index.html', BASE).href
-            );
+          const cache = await caches.open(CACHE);
+
+const cached =
+  await cache.match(request, { ignoreSearch: true }) ||
+  await cache.match(new URL('./index.html', BASE).href);
 
           return cached || new Response(
             'Application indisponible hors connexion. Ouvrez-la une fois avec Internet.',
