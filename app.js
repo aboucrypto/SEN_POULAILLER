@@ -78,12 +78,28 @@ function refreshLotAges() {
       '</div>';
   }).join('');
 }
-function renderModule(key){
+function renderModule(key) {
   current = key;
 
-  // Afficher l'annuaire SADIKH MARCHÉ
   if (key === 'directory') {
-    if (typeof 
+    if (typeof window.renderMarketDirectory === 'function') {
+      window.renderMarketDirectory();
+    } else {
+      document.querySelector('#view').innerHTML =
+        '<h2>SADIKH MARCHÉ</h2>' +
+        '<p>La fonction de l’annuaire est introuvable.</p>';
+    }
+    return;
+  }
+
+  const m = modules[key];
+
+  if (!m) {
+    document.querySelector('#view').innerHTML =
+      '<p>Module introuvable : ' + esc(key) + '</p>';
+    return;
+  }
+}
 /* =====================================
    SADIKH MARCHE - ANNUAIRE PUBLIC
 ===================================== */
