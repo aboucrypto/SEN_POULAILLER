@@ -1108,7 +1108,7 @@ results.innerHTML = filtered.map(p => {
     (whatsapp ? '<a href="https://wa.me/' + whatsapp + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>' : '') +
     '</div></article>';
 }).join("");
-
+     }
 async function loadProfessionals() {
   results.textContent = "Chargement des professionnels...";
 
