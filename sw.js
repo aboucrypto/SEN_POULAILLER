@@ -35,10 +35,21 @@ self.addEventListener('install', event => {
   );
 });
 
-// ACTIVATION : conserver les anciens caches pendant la migration
+// ACTIVATION : supprimer les anciens caches
 self.addEventListener('activate', event => {
   event.waitUntil(
     (async () => {
+      const keys = await caches.keys();
+
+      await Promise.all(
+        keys
+          .filter(key =>
+            key.startsWith('sadikh-poulailler-') &&
+            key !== CACHE
+          )
+          .map(key => caches.delete(key))
+      );
+
       await self.clients.claim();
     })()
   );
