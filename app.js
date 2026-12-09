@@ -624,7 +624,7 @@ function refreshStats() {
 
   const values = {
     statLots: lots.length,
-    statBirds: fmt(initial - sold - dead),
+    statBirds: fmt(Math.max(0, initial - sold - dead)),
     statSales: fmt(sales.reduce((s, x) => s + num(x.qty) * num(x.price), 0)),
     statExpenses: fmt(expenses.reduce((s, x) => s + num(x.amount), 0)),
     statDeaths: fmt(dead),
@@ -640,15 +640,16 @@ function refreshStats() {
   if (info) {
     info.textContent =
       'Diagnostic : ' + records.length +
-      ' enregistrement(s) stocké(s), ' + a.length +
+      ' enregistrement(s), ' + a.length +
       ' actif(s). Lots : ' + lots.length +
       ', ventes : ' + sales.length +
       ', dépenses : ' + expenses.length +
-      ', mortalités : ' + deaths.length + '.';
+      ', mortalités : ' + deaths.length;
   }
 
-  refreshLotAges();
-}
+  if (typeof refreshLotAges === 'function') {
+    refreshLotAges();
+  }
 }
 function renderReports(){
  const a=visibleRecords(),sales=a.filter(r=>r.module==='sales'),expenses=a.filter(r=>r.module==='expenses'),lots=a.filter(r=>r.module==='lots'),deaths=a.filter(r=>r.module==='deaths'),vacc=a.filter(r=>r.module==='vaccines');
