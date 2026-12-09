@@ -85,7 +85,11 @@ self.addEventListener('fetch', event => {
           const cache = await caches.open(CACHE);
 
 const cached =
-  await cache.match(request, { ignoreSearch: true }) ||
+  const cache = await caches.open(CACHE);
+const saved = await cache.match(
+  request,
+  { ignoreSearch: true }
+);
   await cache.match(new URL('./index.html', BASE).href);
 
           return cached || new Response(
