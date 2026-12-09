@@ -644,7 +644,7 @@ function refreshStats() {
       ' actif(s). Lots : ' + lots.length +
       ', ventes : ' + sales.length +
       ', dépenses : ' + expenses.length +
-      ', mortalités : ' + deaths.length;
+      ', mortalités : ' + deaths.length + '.';
   }
 
   if (typeof refreshLotAges === 'function') {
