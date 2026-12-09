@@ -582,6 +582,17 @@ function visibleRecords(a=read()){return a.filter(r=>!r.deleted&&!(r.payload&&r.
 window.testSadikh = function() {
   const data = read();
 
+  alert(
+    'Total enregistré : ' + data.length +
+    '\nLots : ' + data.filter(r => r.module === 'lots').length +
+    '\nVentes : ' + data.filter(r => r.module === 'sales').length +
+    '\nDépenses : ' + data.filter(r => r.module === 'expenses').length +
+    '\nMortalités : ' + data.filter(r => r.module === 'deaths').length
+  );
+};
+window.testSadikh = function() {
+  const data = read();
+
   const info = {
     stockage: localStorage.getItem(DBKEY) !== null,
     total: data.length,
