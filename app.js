@@ -827,358 +827,14 @@ refreshStats();
 
 window.renderMarketRegistration = function() {
 
-  if (document.getElementById("sadikhMarketRegistration")) return;
-
-  const section = document.createElement("section");
-  section.id = "sadikhMarketRegistration";
-
-  section.innerHTML = `
-    <style>
-      #sadikhMarketRegistration {
-        max-width: 650px;
-        margin: 20px auto;
-        padding: 20px;
-        background: #ffffff;
-        color: #173f2a;
-        border: 1px solid #dce8df;
-        border-radius: 16px;
-        box-sizing: border-box;
-        font-family: Arial, sans-serif;
-      }
-      #sadikhMarketRegistration * {
-        box-sizing: border-box;
-      }
-      #sadikhMarketRegistration input,
-      #sadikhMarketRegistration select,
-      #sadikhMarketRegistration textarea {
-        width: 100%;
-        padding: 12px;
-        margin: 6px 0 14px;
-        border: 1px solid #cbd5ce;
-        border-radius: 8px;
-        font-size: 16px;
-      }
-      #sadikhMarketRegistration button {
-        width: 100%;
-        padding: 14px;
-        background: #176b3a;
-        color: white;
-        border: 0;
-        border-radius: 9px;
-        font-size: 16px;
-        font-weight: bold;
-      }
-      #sadikhMarketRegistration label {
-        font-weight: bold;
-        font-size: 14px;
-      }
-      #sadikhMarketMessage {
-        margin-top: 12px;
-        padding: 10px;
-        border-radius: 8px;
-        overflow-wrap: anywhere;
-      }
-    </style>
-
-    <h2>🐔 SADIKH MARCHÉ</h2>
-    <p>Créer mon compte professionnel</p>
-
-    <form id="sadikhMarketForm">
-
-      <label>Nom du commerce *</label>
-      <input name="business_name" required
-        placeholder="Ex : Chez Rama">
-
-      <label>Catégorie professionnelle *</label>
-      <select name="category" required>
-        <option value="">Choisir une activité</option>
-        <option value="vendeur">Vendeur</option>
-        <option value="revendeur">Revendeur</option>
-        <option value="restaurant">Restaurant</option>
-        <option value="fast_food">Fast-food</option>
-        <option value="traiteur">Traiteur</option>
-        <option value="professionnel_avicole">
-          Professionnel avicole
-        </option>
-      </select>
-
-      <label>Téléphone *</label>
-      <input name="phone" type="tel" required
-        placeholder="Ex : 77 000 00 00">
-
-      <label>WhatsApp</label>
-      <input name="whatsapp" type="tel"
-        placeholder="Numéro WhatsApp">
-
-      <label>Région / Localité *</label>
-      <input name="locality" required
-        placeholder="Ex : Kaolack">
-
-      <label>Quartier</label>
-      <input name="neighborhood"
-        placeholder="Ex : Médina Baye">
-
-      <label>Adresse e-mail *</label>
-      <input name="email" type="email" required
-        placeholder="exemple@email.com">
-
-      <label>Mot de passe *</label>
-      <input name="password" type="password"
-        minlength="8" required
-        autocomplete="new-password"
-        placeholder="8 caractères minimum">
-
-      <button type="submit" id="sadikhMarketSubmit">
-        CRÉER MON COMPTE
-      </button>
-
-      <div id="sadikhMarketMessage" role="status"
-        aria-live="polite"></div>
-
-    </form>
-  `;
-
-  const container =
-    document.querySelector("main") ||
-    document.querySelector("#app") ||
-    document.body;
-
-  container.appendChild(section);
-
-  const form = section.querySelector("#sadikhMarketForm");
-  const message = section.querySelector("#sadikhMarketMessage");
-  const submit = section.querySelector("#sadikhMarketSubmit");
-
-  form.addEventListener("submit", async function(event) {
-    event.preventDefault();
-
-    if (typeof window.registerProfessional !== "function") {
-      message.textContent = "Fonction d'inscription indisponible.";
-      return;
-    }
-
-    const data = Object.fromEntries(new FormData(form).entries());
-
-    submit.disabled = true;
-    submit.textContent = "INSCRIPTION EN COURS...";
-    message.textContent = "";
-
-    try {
-      const result = await window.registerProfessional(data);
-
-      message.textContent = result.message;
-      message.style.background = "#e4f5e9";
-      message.style.color = "#176b3a";
-
-      form.reset();
-
-    } catch (error) {
-      message.textContent = "Erreur : " + error.message;
-      message.style.background = "#fde8e8";
-      message.style.color = "#a32121";
-
-    } finally {
-      submit.disabled = false;
-      submit.textContent = "CRÉER MON COMPTE";
-    }
-  });
-
-};
-
-// Afficher le formulaire après chargement
-if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    window.renderMarketRegistration
-  );
-} else {
-  window.renderMarketRegistration();
-}
-window.renderMarketDirectory = async function() {
-  if (document.getElementById("sadikhMarketDirectory")) return;
-
-  const section = document.createElement("section");
-  section.id = "sadikhMarketDirectory";
-
-  section.style.cssText = `
-    max-width:900px;
-    margin:20px auto;
-    padding:18px;
-    background:#fff;
-    color:#173f2a;
-    border:1px solid #dce8df;
-    border-radius:16px;
-    font-family:Arial,sans-serif;
-    box-sizing:border-box;
-  `;
-
-  section.innerHTML = `
-    <h2>🛒 SADIKH MARCHÉ</h2>
-    <p>Annuaire des professionnels et commerces</p>
-
-    <input id="marketSearch"
-      type="search"
-      placeholder="Rechercher un nom, quartier ou localité..."
-      style="width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:8px;">
-
-    <select id="marketCategory"
-      style="width:100%;padding:12px;margin-bottom:12px;border:1px solid #ccc;border-radius:8px;">
-      <option value="">Toutes les catégories</option>
-      <option value="vendeur">Vendeurs</option>
-      <option value="revendeur">Revendeurs</option>
-      <option value="restaurant">Restaurants</option>
-      <option value="fast_food">Fast-foods</option>
-      <option value="traiteur">Traiteurs</option>
-      <option value="professionnel_avicole">Professionnels avicoles</option>
-    </select>
-
-    <div id="marketResults" aria-live="polite">
-      Chargement des professionnels...
-    </div>
-
-    <button id="marketReload"
-      style="width:100%;padding:13px;margin-top:15px;background:#176b3a;color:white;border:0;border-radius:8px;">
-      🔄 Actualiser l'annuaire
-    </button>
-  `;
-
-  document.body.appendChild(section);
-
-  const results = section.querySelector("#marketResults");
-  const search = section.querySelector("#marketSearch");
-  const category = section.querySelector("#marketCategory");
-
-  let professionals = [];
-
-  function safe(value) {
-    return String(value || "").replace(/[&<>"']/g, c => ({
-      "&":"&amp;",
-      "<":"&lt;",
-      ">":"&gt;",
-      '"':"&quot;",
-      "'":"&#39;"
-    })[c]);
-  }
-
-  function cleanNumber(value) {
-    let n = String(value || "").replace(/\D/g, "");
-    if (n.startsWith("00")) n = n.slice(2);
-    if (n.startsWith("0")) n = "221" + n.slice(1);
-    else if (n.length === 9) n = "221" + n;
-    return n;
-  }
-
-  function display() {
-    const term = search.value.trim().toLowerCase();
-    const selected = category.value;
-
-    const filtered = professionals.filter(p => {
-      const content = [
-        p.business_name,
-        p.category,
-        p.locality,
-        p.neighborhood,
-        p.description
-      ].join(" ").toLowerCase();
-
-      return content.includes(term) &&
-        (!selected || p.category === selected);
-    });
-
-    if (!filtered.length) {
-      results.innerHTML = `
-        <p style="padding:15px;background:#f3f7f3;border-radius:8px;">
-          Aucun professionnel approuvé trouvé.
-        </p>`;
-      return;
-    }
-results.innerHTML = filtered.map(p => {
-  const phone = cleanNumber(p.phone);
-  const whatsapp = cleanNumber(p.whatsapp || p.phone);
-
-  return '<article style="padding:15px;margin:12px 0;border:1px solid #dce8df;border-radius:12px;">' +
-    '<h3>' + safe(p.business_name) + '</h3>' +
-    '<p><strong>Activité :</strong> ' + safe(p.category) + '</p>' +
-    '<p><strong>Localité :</strong> ' + safe(p.locality) + '</p>' +
-    '<p><strong>Quartier :</strong> ' + safe(p.neighborhood || 'Non renseigné') + '</p>' +
-    '<p><strong>Description :</strong> ' + safe(p.description) + '</p>' +
-    '<p><strong>Téléphone :</strong> ' + safe(p.phone) + '</p>' +
-    '<div>' +
-    (phone ? '<a href="tel:' + phone + '">Appeler</a>' : '') +
-    (whatsapp ? '<a href="https://wa.me/' + whatsapp + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>' : '') +
-    '</div></article>';
-}).join("");
-     }
-async function loadProfessionals() {
-  results.textContent = "Chargement des professionnels...";
-
-  try {
-    const sb = initClient();
-
-    if (!sb) {
-      throw new Error("Connexion Supabase indisponible.");
-    }
-
-    const { data, error } = await sb
-      .from("professionals")
-      .select("business_name,category,phone,whatsapp,locality,neighborhood,description")
-      .eq("status", "approved")
-      .order("business_name", { ascending: true });
-
-    if (error) throw error;
-
-    professionals = data || [];
-    display();
-
-  } catch (error) {
-    results.textContent = "Erreur de chargement : " + error.message;
-  }
-}
-  async function loadProfessionals() {
-    results.textContent = "Chargement des professionnels...";
-
-  async function loadProfessionals() {
-    results.textContent = "Chargement des professionnels...";
-
-    try {
-      const sb = initClient();
-
-      if (!sb) {
-        throw new Error("Connexion Supabase indisponible.");
-      }
-
-      const { data, error } = await sb
-        .from("professionals")
-        .select("business_name,category,phone,whatsapp,locality,neighborhood,description")
-        .eq("status", "approved")
-        .order("business_name", { ascending: true });
-
-      if (error) throw error;
-
-      professionals = data || [];
-      display();
-
-    } catch (error) {
-      results.textContent =
-        "Erreur de chargement : " + error.message;
-    }
-  }
-
-  search.addEventListener("input", display);
-  category.addEventListener("change", display);
-
-  section.querySelector("#marketReload")
-    .addEventListener("click", loadProfessionals);
-
-  await loadProfessionals();
-};
-/* =====================================
+  /* =====================================
    SADIKH MARCHE - ANNUAIRE PUBLIC
 ===================================== */
 
 window.renderMarketDirectory = async function() {
 
-  if (document.getElementById('sadikhMarketDirectory')) return;
+  const oldSection = document.getElementById('sadikhMarketDirectory');
+  if (oldSection) oldSection.remove();
 
   const section = document.createElement('section');
   section.id = 'sadikhMarketDirectory';
@@ -1213,11 +869,14 @@ window.renderMarketDirectory = async function() {
     'style="width:100%;padding:13px;margin-top:15px;background:#176b3a;color:white;border:0;border-radius:8px;">' +
     '🔄 Actualiser l’annuaire</button>';
 
-  const container =
-    document.querySelector('#view') ||
-    document.querySelector('main') ||
-    document.body;
+  const container = document.querySelector('#view');
 
+  if (!container) {
+    console.error('Zone #view introuvable.');
+    return;
+  }
+
+  container.innerHTML = '';
   container.appendChild(section);
 
   const results = section.querySelector('#marketResults');
@@ -1330,7 +989,13 @@ window.renderMarketDirectory = async function() {
 
   await loadProfessionals();
 };
-    document.addEventListener('DOMContentLoaded', function () {
-  console.log('SADIKH : initialisation du tableau de bord');
+
+/* =====================================
+   INITIALISATION DU TABLEAU DE BORD
+===================================== */
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', refreshStats);
+} else {
   refreshStats();
-}); 
+}
