@@ -184,7 +184,7 @@ function renderModule(key){
     $('#syncInfo').textContent='Enregistré sur cet appareil. En attente de synchronisation.';
   });
 }
-/ Références indicatives Cobb 500 tout venant
+// Références indicatives Cobb 500 tout venant
 const COBB500 = [
  {day:1,weight:42,feed:0},
  {day:7,weight:202,feed:180},
