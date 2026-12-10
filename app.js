@@ -898,10 +898,6 @@ function initializeSadikhServices() {
     window.renderMarketDirectory();
   }
 
-  if (typeof window.renderMarketRegistration === 'function') {
-    window.renderMarketRegistration();
-  }
-
   const btn = document.getElementById('weatherBtn');
 
   if (!btn || btn.dataset.weatherBound === '1') return;
