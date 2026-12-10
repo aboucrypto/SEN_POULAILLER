@@ -626,22 +626,40 @@ async function syncNow(){
 }
 function visibleRecords(a=read()){return a.filter(r=>!r.deleted&&!(r.payload&&r.payload._deleted))}
 function refreshStats(){
- const a=visibleRecords(),get=k=>a.filter(r=>r.module===k).map(r=>r.payload||{});
-   const raw = localStorage.getItem(DBKEY);
-const info = document.getElementById('syncInfo');
-if (info) {
-  info.textContent = 'DIAGNOSTIC : stockage ' +
-    (raw === null ? 'ABSENT' : raw.length + ' caractères') +
-    ' | Enregistrements lus : ' + a.length;
-  }
-   console.log('TEST SADIKH:', a.length, a.map(r=>r.module));
- const lots=get('lots'),sales=get('sales'),expenses=get('expenses'),deaths=get('deaths');
- const initial=lots.reduce((s,x)=>s+num(x.initial),0),sold=sales.reduce((s,x)=>s+num(x.qty),0),dead=deaths.reduce((s,x)=>s+num(x.qty),0);
- $('#statLots').textContent=lots.length;$('#statBirds').textContent=fmt(initial-sold-dead);
- $('#statSales').textContent=fmt(sales.reduce((s,x)=>s+num(x.qty)*num(x.price),0));
- $('#statExpenses').textContent=fmt(expenses.reduce((s,x)=>s+num(x.amount),0));$('#statDeaths').textContent=fmt(dead);
- $('#statPending').textContent=a.filter(r=>!r.synced).length;
+  const a=visibleRecords(),get=k=>a.filter(r=>r.module===k).map(r=>r.payload||{});
+  const raw=localStorage.getItem(DBKEY);
+  const info=document.getElementById('syncInfo');
 
+  if(info){
+    info.textContent='DIAGNOSTIC : stockage '+
+      (raw===null?'ABSENT':raw.length+' caractères')+
+      ' | Enregistrements lus : '+a.length;
+  }
+
+  console.log('TEST SADIKH:',a.length,a.map(r=>r.module));
+
+  const lots=get('lots'),
+        sales=get('sales'),
+        expenses=get('expenses'),
+        deaths=get('deaths');
+
+  const initial=lots.reduce((s,x)=>s+num(x.initial),0);
+  const sold=sales.reduce((s,x)=>s+num(x.qty),0);
+  const dead=deaths.reduce((s,x)=>s+num(x.qty),0);
+
+  $('#statLots').textContent=lots.length;
+  $('#statBirds').textContent=fmt(initial-sold-dead);
+  $('#statSales').textContent=fmt(sales.reduce((s,x)=>s+num(x.qty)*num(x.price),0));
+  $('#statExpenses').textContent=fmt(expenses.reduce((s,x)=>s+num(x.amount),0));
+  $('#statDeaths').textContent=fmt(dead);
+  $('#statPending').textContent=a.filter(r=>!r.synced).length;
+
+  refreshLotAges();
+
+  if(typeof renderHealthAlerts==='function'){
+    renderHealthAlerts();
+  }
+}
 function renderReports(){
  const a=visibleRecords(),sales=a.filter(r=>r.module==='sales'),expenses=a.filter(r=>r.module==='expenses'),lots=a.filter(r=>r.module==='lots'),deaths=a.filter(r=>r.module==='deaths'),vacc=a.filter(r=>r.module==='vaccines');
  const totalSales=sales.reduce((s,r)=>s+num(r.payload.qty)*num(r.payload.price),0),totalExpenses=expenses.reduce((s,r)=>s+num(r.payload.amount),0);
