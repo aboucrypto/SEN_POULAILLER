@@ -633,6 +633,8 @@ if (info) {
   info.textContent = 'DIAGNOSTIC : stockage ' +
     (raw === null ? 'ABSENT' : raw.length + ' caractères') +
     ' | Enregistrements lus : ' + a.length;
+   refreshLotAges();
+renderHealthAlerts();
 }
    console.log('TEST SADIKH:', a.length, a.map(r=>r.module));
  const lots=get('lots'),sales=get('sales'),expenses=get('expenses'),deaths=get('deaths');
