@@ -891,7 +891,229 @@ window.renderMarketRegistration = function() {
 /* =====================================
    SADIKH MARCHE - ANNUAIRE PUBLIC
 ===================================== */
+/* =========================================
+   SADIKH MARCHE - FORMULAIRE + ANNUAIRE
+========================================= */
 
+window.renderMarketDirectory = async function() {
+  const view = document.querySelector('#view');
+  if (!view) return;
+
+  view.innerHTML = `
+    <section id="sadikhMarket">
+      <h2>🐔 SADIKH MARCHÉ</h2>
+
+      <h3>Inscrire un professionnel</h3>
+      <p class="muted">
+        Enregistrez votre commerce ou votre activité professionnelle.
+      </p>
+
+      <form id="marketForm">
+        <div class="form-grid">
+          <div class="field">
+            <label>Nom du commerce *</label>
+            <input name="business_name" required placeholder="Ex : Chez Rama">
+          </div>
+
+          <div class="field">
+            <label>Catégorie *</label>
+            <select name="category" required>
+              <option value="">Choisir</option>
+              <option value="vendeur">Vendeur</option>
+              <option value="revendeur">Revendeur</option>
+              <option value="restaurant">Restaurant</option>
+              <option value="fast_food">Fast-food</option>
+              <option value="traiteur">Traiteur</option>
+              <option value="professionnel_avicole">Professionnel avicole</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Téléphone *</label>
+            <input name="phone" type="tel" required placeholder="77 000 00 00">
+          </div>
+
+          <div class="field">
+            <label>WhatsApp</label>
+            <input name="whatsapp" type="tel" placeholder="Numéro WhatsApp">
+          </div>
+
+          <div class="field">
+            <label>Région / Localité *</label>
+            <input name="locality" required placeholder="Kaolack">
+          </div>
+
+          <div class="field">
+            <label>Quartier</label>
+            <input name="neighborhood" placeholder="Médina Baye">
+          </div>
+
+          <div class="field">
+            <label>E-mail du compte Supabase *</label>
+            <input name="email" type="email" required>
+          </div>
+
+          <div class="field">
+            <label>Mot de passe du compte *</label>
+            <input name="password" type="password" minlength="8" required>
+          </div>
+        </div>
+
+        <button class="primary" type="submit" id="marketSubmit">
+          ENREGISTRER MON PROFIL
+        </button>
+        <p id="marketMessage" class="muted"></p>
+      </form>
+
+      <hr>
+
+      <h3>📍 Annuaire des professionnels</h3>
+
+      <input id="marketSearch" type="search"
+        placeholder="Rechercher un nom, quartier ou localité">
+
+      <select id="marketCategory">
+        <option value="">Toutes les catégories</option>
+        <option value="vendeur">Vendeurs</option>
+        <option value="revendeur">Revendeurs</option>
+        <option value="restaurant">Restaurants</option>
+        <option value="fast_food">Fast-foods</option>
+        <option value="traiteur">Traiteurs</option>
+        <option value="professionnel_avicole">Professionnels avicoles</option>
+      </select>
+
+      <button class="secondary" type="button" id="marketReload">
+        Actualiser l'annuaire
+      </button>
+
+      <p id="marketDirectoryInfo" class="muted"></p>
+      <div id="marketResults"></div>
+    </section>
+  `;
+
+  const form = document.querySelector('#marketForm');
+  const message = document.querySelector('#marketMessage');
+  const submit = document.querySelector('#marketSubmit');
+  const results = document.querySelector('#marketResults');
+  const info = document.querySelector('#marketDirectoryInfo');
+
+  function cleanPhone(value) {
+    let phone = String(value || '').replace(/\D/g, '');
+    if (phone.startsWith('00')) phone = phone.slice(2);
+    if (phone.startsWith('0')) phone = '221' + phone.slice(1);
+    if (phone.length === 9) phone = '221' + phone;
+    return phone;
+  }
+
+  let professionals = [];
+
+  function displayProfessionals() {
+    const search = document.querySelector('#marketSearch').value
+      .trim().toLowerCase();
+    const category = document.querySelector('#marketCategory').value;
+
+    const filtered = professionals.filter(p => {
+      const content = [
+        p.business_name, p.category, p.locality,
+        p.neighborhood, p.description
+      ].join(' ').toLowerCase();
+
+      return content.includes(search) &&
+        (!category || p.category === category);
+    });
+
+    if (!filtered.length) {
+      results.innerHTML =
+        '<p class="empty">Aucun professionnel approuvé trouvé.</p>';
+      return;
+    }
+
+    results.innerHTML = filtered.map(p => {
+      const phone = cleanPhone(p.phone);
+      const whatsapp = cleanPhone(p.whatsapp || p.phone);
+
+      return `
+        <article class="age-card" style="margin:12px 0;padding:15px">
+          <h3>${esc(p.business_name || 'Commerce')}</h3>
+          <p>${esc(p.category || '')}</p>
+          <p>📍 ${esc(p.locality || '')}
+            ${p.neighborhood ? ' - ' + esc(p.neighborhood) : ''}
+          </p>
+          <p>${esc(p.description || '')}</p>
+          ${phone ? <p>☎️ <a href="tel:${phone}">${esc(p.phone)}</a></p> : ''}
+          ${whatsapp ? `
+            <a href="https://wa.me/${whatsapp}"
+              target="_blank" rel="noopener"
+              style="display:inline-block;background:#168b45;color:white;padding:10px 14px;border-radius:8px;text-decoration:none">
+              Contacter sur WhatsApp
+            </a>` : ''}
+        </article>
+      `;
+    }).join('');
+  }
+
+  async function loadProfessionals() {
+    info.textContent = 'Chargement des professionnels...';
+    results.innerHTML = '';
+
+    try {
+      const sb = initClient();
+      if (!sb) throw new Error('Configurez Supabase dans l’onglet Supabase.');
+
+      const { data, error } = await sb
+        .from('professionals')
+        .select('business_name,category,phone,whatsapp,locality,neighborhood,description')
+        .eq('status', 'approved')
+        .order('business_name', { ascending: true });
+
+      if (error) throw error;
+
+      professionals = data || [];
+      info.textContent = professionals.length +
+        ' professionnel(s) approuvé(s).';
+
+      displayProfessionals();
+
+    } catch (error) {
+      info.textContent = 'Erreur de chargement : ' + error.message;
+    }
+  }
+
+  form.addEventListener('submit', async function(event) {
+    event.preventDefault();
+
+    const data = Object.fromEntries(new FormData(form).entries());
+
+    submit.disabled = true;
+    submit.textContent = 'ENREGISTREMENT...';
+    message.textContent = '';
+
+    try {
+      const result = await window.registerProfessional(data);
+      message.textContent = result.message;
+      form.reset();
+      await loadProfessionals();
+
+    } catch (error) {
+      message.textContent = 'Erreur : ' + error.message;
+
+    } finally {
+      submit.disabled = false;
+      submit.textContent = 'ENREGISTRER MON PROFIL';
+    }
+  });
+
+  document.querySelector('#marketSearch')
+    .addEventListener('input', displayProfessionals);
+
+  document.querySelector('#marketCategory')
+    .addEventListener('change', displayProfessionals);
+
+  document.querySelector('#marketReload')
+    .addEventListener('click', loadProfessionals);
+
+  await loadProfessionals();
+};
 // INITIALISATION SADIKH MARCHÉ ET MÉTÉO
 function initializeSadikhServices() {
   if (typeof window.renderMarketDirectory === 'function') {
