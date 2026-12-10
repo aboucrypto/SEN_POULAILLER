@@ -896,13 +896,15 @@ if (!container) return;
 
 // INITIALISATION SADIKH MARCHÉ ET MÉTÉO
 function initializeSadikhServices() {
-  if (typeof window.renderMarketDirectory === 'function') {
-    window.renderMarketDirectory();
-  }
+  window.renderMarketDirectory = async function(){
 
-  if (typeof window.renderMarketRegistration === 'function') {
-    window.renderMarketRegistration();
-  }
+  const view = document.querySelector('#view');
+
+  view.innerHTML = `
+    <!-- contenu de l'annuaire -->
+  `;
+
+  window.renderMarketRegistration();
 
   const btn = document.getElementById('weatherBtn');
 
