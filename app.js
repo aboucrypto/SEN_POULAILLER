@@ -888,15 +888,6 @@ window.renderMarketRegistration = function() {
 
 };
 
-// Afficher le formulaire après chargement
-if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    window.renderMarketRegistration
-  );
-} else {
-  window.renderMarketRegistration();
-}
 /* =====================================
    SADIKH MARCHE - ANNUAIRE PUBLIC
 ===================================== */
