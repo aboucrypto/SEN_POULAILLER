@@ -36,6 +36,87 @@ function ageFromDate(dateValue){
  const days=Math.max(0,Math.floor((now-start)/86400000));
  return {days,weeks:Math.floor(days/7),remaining:days%7};
 }
+/* SADIKH SERVICES — ALERTES SANITAIRES COBB 500 */
+
+function renderHealthAlerts() {
+  const target = document.getElementById('healthAlerts');
+  if (!target) return;
+
+  const lots = visibleRecords().filter(r => r.module === 'lots');
+
+  if (!lots.length) {
+    target.innerHTML = '<div class="empty">Aucun lot enregistré.</div>';
+    return;
+  }
+
+  const checkpoints = [
+    {start: 7, end: 10, name: 'Gumboro', type: 'Vérification du protocole vaccinal'},
+    {start: 14, end: 16, name: 'Gumboro', type: 'Vérification du rappel'},
+    {start: 18, end: 21, name: 'Newcastle / Bronchite', type: 'Vérification du protocole'},
+    {start: 21, end: 24, name: 'Gumboro', type: 'Vérification vétérinaire'},
+    {start: 28, end: 28, name: 'Newcastle', type: 'Évaluation du besoin de rappel'}
+  ];
+
+  const now = new Date();
+  const month = now.getMonth() + 1;
+
+  let season = 'Saison sèche';
+  let seasonalAdvice = 'Surveiller la chaleur, l’eau disponible et la ventilation.';
+
+  if (month >= 6 && month <= 10) {
+    season = 'Saison des pluies';
+    seasonalAdvice = 'Surveiller l’humidité, la litière et les signes de coccidiose.';
+  } else if (month >= 3 && month <= 5) {
+    season = 'Période chaude';
+    seasonalAdvice = 'Renforcer la surveillance du stress thermique et de la déshydratation.';
+  }
+
+  const html = lots.map(record => {
+    const p = record.payload || {};
+    const age = ageFromDate(p.date);
+
+    if (!age) {
+      return '<article class="age-card"><strong>' +
+        esc(p.code || 'Lot sans code') +
+        '</strong><p>Date d’arrivée manquante.</p></article>';
+    }
+
+    const alerts = checkpoints.map(item => {
+      let status = '';
+
+      if (age.days < item.start) {
+        status = 'À venir';
+      } else if (age.days <= item.end) {
+        status = 'À vérifier maintenant';
+      } else {
+        status = 'Période passée — vérifier le carnet';
+      }
+
+      return '<article class="age-card">' +
+        '<strong>J' + item.start +
+        (item.end !== item.start ? ' à J' + item.end : '') +
+        ' — ' + item.name + '</strong>' +
+        '<div>' + item.type + '</div>' +
+        '<div class="muted">' + status + '</div>' +
+        '</article>';
+    }).join('');
+
+    return '<article class="age-card">' +
+      '<h3>' + esc(p.code || 'Lot sans code') +
+      ' — J' + age.days + '</h3>' +
+      '<p><strong>Calendrier sanitaire</strong></p>' +
+      alerts +
+      '<p><strong>Vigilance saisonnière : ' +
+      season + '</strong></p>' +
+      '<p>' + seasonalAdvice + '</p>' +
+      '<p class="muted">Vaccins déclarés : aucun. ' +
+      'Faire valider tout rattrapage par un vétérinaire. ' +
+      'Vérifier également les documents du couvoir.</p>' +
+      '</article>';
+  }).join('');
+
+  target.innerHTML = html;
+}
 function refreshLotAges(){
  const target=$('#lotAges'); if(!target) return;
  const lots=visibleRecords().filter(r=>r.module==='lots');
