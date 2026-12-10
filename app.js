@@ -183,6 +183,33 @@ function renderModule(key){
     $('#syncInfo').textContent='Enregistré sur cet appareil. En attente de synchronisation.';
   });
 }
+/ Références indicatives Cobb 500 tout venant
+const COBB500 = [
+ {day:1,weight:42,feed:0},
+ {day:7,weight:202,feed:180},
+ {day:14,weight:570,feed:588},
+ {day:20,weight:1029,feed:1195},
+ {day:21,weight:1116,feed:1320},
+ {day:28,weight:1783,feed:2359},
+ {day:35,weight:2521,feed:3635},
+ {day:40,weight:3062,feed:4663}
+];
+
+// Interpolation entre deux âges de référence
+function getCobbReference(day){
+ day=Math.max(1,Math.min(40,Number(day)||1));
+ let i=COBB500.findIndex(x=>x.day>=day);
+ if(i<0)i=COBB500.length-1;
+ if(i===0)return COBB500[0];
+
+ const a=COBB500[i-1],b=COBB500[i];
+ const ratio=(day-a.day)/(b.day-a.day);
+
+ return {
+  weight:Math.round(a.weight+(b.weight-a.weight)*ratio),
+  feed:Math.round(a.feed+(b.feed-a.feed)*ratio)
+ };
+}
 
 function renderTable(key,data){
  if(!data.length) return '<div class="empty">Aucune donnée enregistrée pour le moment.</div>';
