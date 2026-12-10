@@ -641,7 +641,7 @@ if (info) {
  $('#statSales').textContent=fmt(sales.reduce((s,x)=>s+num(x.qty)*num(x.price),0));
  $('#statExpenses').textContent=fmt(expenses.reduce((s,x)=>s+num(x.amount),0));$('#statDeaths').textContent=fmt(dead);
  $('#statPending').textContent=a.filter(r=>!r.synced).length;
- efreshLotAges();
+ refreshLotAges();
 renderHealthAlerts();
 }
 function renderReports(){
