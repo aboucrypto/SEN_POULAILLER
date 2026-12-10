@@ -1048,7 +1048,7 @@ window.renderMarketDirectory = async function() {
             ${p.neighborhood ? ' - ' + esc(p.neighborhood) : ''}
           </p>
           <p>${esc(p.description || '')}</p>
-          ${phone ? <p>☎️ <a href="tel:${phone}">${esc(p.phone)}</a></p> : ''}
+          ${phone ? '<p>☎️ <a href="tel:' + phone + '">' + esc(p.phone) + '</a></p>' : ''}
           ${whatsapp ? `
             <a href="https://wa.me/${whatsapp}"
               target="_blank" rel="noopener"
