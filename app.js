@@ -841,8 +841,10 @@ window.renderMarketRegistration = function() {
     </form>
   `;
 
-  const container = document.querySelector("#view");
-if (!container) return;
+  const container =
+    document.querySelector("main") ||
+    document.querySelector("#app") ||
+    document.body;
 
   container.appendChild(section);
 
@@ -887,7 +889,12 @@ if (!container) return;
 };
 
 // Afficher le formulaire après chargement
-
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    window.renderMarketRegistration
+  );
+} else {
   window.renderMarketRegistration();
 }
 /* =====================================
@@ -896,7 +903,6 @@ if (!container) return;
 
 // INITIALISATION SADIKH MARCHÉ ET MÉTÉO
 function initializeSadikhServices() {
- function initializeSadikhServices() {
   if (typeof window.renderMarketDirectory === 'function') {
     window.renderMarketDirectory();
   }
@@ -906,7 +912,6 @@ function initializeSadikhServices() {
   }
 
   const btn = document.getElementById('weatherBtn');
-
 
   if (!btn || btn.dataset.weatherBound === '1') return;
 
