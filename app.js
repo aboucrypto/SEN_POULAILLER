@@ -35,35 +35,24 @@ function ageFromDate(dateValue){
  const days=Math.max(0,Math.floor((now-start)/86400000));
  return {days,weeks:Math.floor(days/7),remaining:days%7};
 }
-function refreshLotAges() {
-  const container = document.getElementById('lotAges');
-  if (!container) return;
+function refreshLotAges(){
+ results.innerHTML = filtered.map(p => {
+  const phone = cleanNumber(p.phone);
+  const whatsapp = cleanNumber(p.whatsapp || p.phone);
 
-  const lots = visibleRecords()
-    .filter(r => r.module === 'lots')
-    .map(r => r.payload || {});
-
-  if (!lots.length) {
-    container.innerHTML = '<p>Aucun lot enregistré.</p>';
-    return;
-  }
-
-  container.innerHTML = lots.map(lot => {
-    const age = ageFromDate(lot.date);
-
-    const ageText = age
-      ? age.weeks + ' semaine(s) et ' +
-        age.remaining + ' jour(s) — ' +
-        age.days + ' jours au total'
-      : 'Date non renseignée';
-
-    return '<div class="hint">' +
-      '<strong>' + esc(lot.code || 'Lot sans code') + '</strong>' +
-      '<p>Effectif initial : ' + esc(lot.initial || 0) + '</p>' +
-      '<p>Âge : ' + ageText + '</p>' +
-      '</div>';
-  }).join('');
-}
+  return '<article style="padding:15px;margin:12px 0;border:1px solid #dce8df;border-radius:12px;">' +
+    '<h3>' + safe(p.business_name) + '</h3>' +
+    '<p><strong>Activité :</strong> ' + safe(p.category) + '</p>' +
+    '<p><strong>Localité :</strong> ' + safe(p.locality) + '</p>' +
+    '<p><strong>Quartier :</strong> ' + safe(p.neighborhood || "Non renseigné") + '</p>' +
+    '<p><strong>Description :</strong> ' + safe(p.description) + '</p>' +
+    '<p><strong>Téléphone :</strong> ' + safe(p.phone) + '</p>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+    (phone ? '<a href="tel:' + phone + '" style="background:#176b3a;color:white;padding:10px;border-radius:7px;text-decoration:none;">Appeler</a>' : '') +
+    (whatsapp ? '<a href="https://wa.me/' + whatsapp + '" target="_blank" rel="noopener noreferrer" style="background:#168b50;color:white;padding:10px;border-radius:7px;text-decoration:none;">WhatsApp</a>' : '') +
+    '</div>' +
+    '</article>';
+}).join("");
 function renderModule(key){
   current = key;
 
@@ -565,3 +554,655 @@ async function syncNow(){
  }
 }
 function visibleRecords(a=read()){return a.filter(r=>!r.deleted&&!(r.payload&&r.payload._deleted))}
+function refreshStats(){
+ const a=visibleRecords(),get=k=>a.filter(r=>r.module===k).map(r=>r.payload||{});
+   console.log('TEST SADIKH:', a.length, a.map(r=>r.module));
+ const lots=get('lots'),sales=get('sales'),expenses=get('expenses'),deaths=get('deaths');
+ const initial=lots.reduce((s,x)=>s+num(x.initial),0),sold=sales.reduce((s,x)=>s+num(x.qty),0),dead=deaths.reduce((s,x)=>s+num(x.qty),0);
+ $('#statLots').textContent=lots.length;$('#statBirds').textContent=fmt(initial-sold-dead);
+ $('#statSales').textContent=fmt(sales.reduce((s,x)=>s+num(x.qty)*num(x.price),0));
+ $('#statExpenses').textContent=fmt(expenses.reduce((s,x)=>s+num(x.amount),0));$('#statDeaths').textContent=fmt(dead);
+ $('#statPending').textContent=a.filter(r=>!r.synced).length;
+ refreshLotAges();
+}
+function renderReports(){
+ const a=visibleRecords(),sales=a.filter(r=>r.module==='sales'),expenses=a.filter(r=>r.module==='expenses'),lots=a.filter(r=>r.module==='lots'),deaths=a.filter(r=>r.module==='deaths'),vacc=a.filter(r=>r.module==='vaccines');
+ const totalSales=sales.reduce((s,r)=>s+num(r.payload.qty)*num(r.payload.price),0),totalExpenses=expenses.reduce((s,r)=>s+num(r.payload.amount),0);
+ $('#view').innerHTML=`<h2>Reçus et rapports</h2><div class="hint">Le bouton Imprimer ouvre la boîte d’impression Android ou ordinateur. Choisissez « Enregistrer au format PDF » pour conserver un document.</div><div class="actions"><button class="primary" id="receiptBtn">Créer / imprimer un reçu vierge</button><button class="secondary" id="reportBtn">Imprimer le rapport</button><button class="secondary" id="csvBtn">Exporter les données CSV</button></div><p class="muted">Rapport global : ${lots.length} lot(s), ${sales.length} vente(s), ${deaths.length} mortalité(s), ${vacc.length} vaccination(s).</p>`;
+ $('#receiptBtn').onclick=()=>printReceipt();$('#reportBtn').onclick=()=>printReport({lots,sales,expenses,deaths,vacc,totalSales,totalExpenses});$('#csvBtn').onclick=()=>exportCSV(a);
+}
+function printReceipt(){
+ const w=window.open('','_blank');if(!w){alert('Autorisez les fenêtres d’impression dans votre navigateur.');return}
+ w.document.write(`<html><head><title>Reçu SADIKH SERVICES</title><style>body{font:15px Arial;padding:25px;color:#173f2a}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:25px}td,th{border:1px solid #999;padding:12px;text-align:left}</style></head><body><h1>SADIKH SERVICES</h1><h2>REÇU DE VENTE</h2><p>N° reçu : __________________ Date : ____ / ____ / ______</p><p>Client : __________________________ Téléphone : __________________</p><p>Code lot : ________________________ Paiement : ___________________</p><table><tr><th>Désignation</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th></tr>${Array.from({length:5},()=>'<tr><td style="height:28px"></td><td></td><td></td><td></td></tr>').join('')}<tr><th colspan="3">TOTAL À PAYER</th><th>________ FCFA</th></tr></table><p style="margin-top:45px">Signature / Cachet : _________________________</p><p style="text-align:center;margin-top:45px">Merci pour votre confiance !</p><script>window.onload=()=>window.print()<\\/script></body></html>`);w.document.close();
+}
+function printReport(d){
+ const w=window.open('','_blank');if(!w){alert('Autorisez les fenêtres d’impression dans votre navigateur.');return}
+ const profit=d.totalSales-d.totalExpenses;
+ w.document.write(`<html><head><title>Rapport SADIKH SERVICES</title><style>body{font:15px Arial;padding:28px;color:#173f2a}h1{text-align:center}table{width:100%;border-collapse:collapse}td{padding:12px;border:1px solid #aaa}.muted{color:#666}</style></head><body><h1>SADIKH SERVICES</h1><h2>RAPPORT DE GESTION DU POULAILLER</h2><p>Date : ${new Date().toLocaleDateString('fr-FR')}</p><table>${[['Lots enregistrés',d.lots.length],['Ventes enregistrées',d.sales.length],['Chiffre d’affaires',d.totalSales.toLocaleString('fr-FR')+' FCFA'],['Dépenses saisies',d.totalExpenses.toLocaleString('fr-FR')+' FCFA'],['Bénéfice provisoire',profit.toLocaleString('fr-FR')+' FCFA'],['Mortalités',d.deaths.reduce((s,r)=>s+num(r.payload.qty),0)],['Vaccinations enregistrées',d.vacc.length]].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</table><p class="muted">Rapport calculé à partir des données présentes sur cet appareil au moment de l’impression.</p><script>window.onload=()=>window.print()<\\/script></body></html>`);w.document.close();
+}
+function exportCSV(a){
+ const rows=[['id','module','createdAt','payload'],...a.map(r=>[r.id,r.module,r.createdAt,JSON.stringify(r.payload)])];
+ const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\\n');
+ const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download='SEN_POULAILLER_donnees.csv';link.click();URL.revokeObjectURL(url);
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));
+ if(b.dataset.view==='settings')renderSettings();else if(b.dataset.view==='reports')renderReports();else if(b.dataset.view==='gps')renderGps();else renderModule(b.dataset.view);
+}));
+// SADIKH SERVICES - ACTIVATION NOTIFICATIONS PUSH
+
+function vapidKeyToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+
+  const raw = atob(base64);
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+
+window.enablePushNotifications = async function() {
+  const info = document.querySelector('#pushInfo');
+
+  try {
+    if (!('serviceWorker' in navigator) ||
+        !('PushManager' in window) ||
+        !('Notification' in window)) {
+      throw new Error('Notifications Push non supportées par ce navigateur.');
+    }
+
+    if (!navigator.onLine) {
+      throw new Error('Connexion Internet nécessaire.');
+    }
+
+    if (!VAPID_PUBLIC_KEY) {
+      throw new Error('Clé VAPID publique manquante.');
+    }
+
+    info.textContent = 'Vérification du compte...';
+
+    const c = initClient();
+    if (!c) throw new Error('Configurez Supabase.');
+
+    let result = await c.auth.getSession();
+    if (result.error) throw result.error;
+
+    if (!result.data.session) {
+      const login = await c.auth.signInAnonymously();
+      if (login.error) throw login.error;
+    }
+
+    info.textContent = 'Demande de permission...';
+
+    let permission = Notification.permission;
+
+    if (permission !== 'granted') {
+      permission = await Notification.requestPermission();
+    }
+
+    if (permission !== 'granted') {
+      throw new Error('Autorisation des notifications refusée.');
+    }
+
+    info.textContent = 'Préparation du téléphone...';
+
+    const registration = await navigator.serviceWorker.ready;
+
+    let subscription =
+      await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey:
+          vapidKeyToUint8Array(VAPID_PUBLIC_KEY)
+      });
+    }
+
+    info.textContent = 'Enregistrement dans Supabase...';
+
+    const saved = await c.functions.invoke(
+      'bulletin-poulailler',
+      {
+        body: {
+          subscription: subscription.toJSON()
+        }
+      }
+    );
+
+    if (saved.error) {
+      throw new Error(
+        saved.data?.error || saved.error.message
+      );
+    }
+
+    if (!saved.data?.success) {
+      throw new Error(
+        saved.data?.error || 'Enregistrement non confirmé.'
+      );
+    }
+
+    info.textContent =
+      'Notifications activées ! Téléphone enregistré.';
+
+  } catch (error) {
+    console.error('Erreur Push SADIKH:', error);
+    info.textContent = 'Erreur notifications : ' + error.message;
+  }
+};
+// ÉTAT DE LA CONNEXION INTERNET
+function updateNetworkStatus() {
+  const badge = document.querySelector('#netBadge');
+
+  if (!badge) return;
+
+  if (navigator.onLine) {
+    badge.textContent = 'Internet disponible';
+    badge.classList.remove('offline');
+    badge.classList.add('online');
+  } else {
+    badge.textContent = 'Hors ligne';
+    badge.classList.remove('online');
+    badge.classList.add('offline');
+  }
+}
+
+window.addEventListener('online', updateNetworkStatus);
+window.addEventListener('offline', updateNetworkStatus);
+
+updateNetworkStatus();
+
+// ACTIVER LE BOUTON DE SYNCHRONISATION
+const syncButton = document.querySelector('#syncBtn');
+
+if (syncButton) {
+  syncButton.addEventListener('click', async () => {
+    syncButton.disabled = true;
+    syncButton.textContent = 'Synchronisation...';
+
+    try {
+      await syncNow();
+    } catch (error) {
+      document.querySelector('#syncInfo').textContent =
+        'Erreur : ' + error.message;
+    } finally {
+      syncButton.disabled = false;
+      syncButton.textContent = 'Synchroniser';
+    }
+  });
+}
+
+// Actualiser le tableau de bord au démarrage
+refreshStats();
+/* =====================================
+   SADIKH MARCHE - FORMULAIRE INSCRIPTION
+===================================== */
+
+window.renderMarketRegistration = function() {
+
+  if (document.getElementById("sadikhMarketRegistration")) return;
+
+  const section = document.createElement("section");
+  section.id = "sadikhMarketRegistration";
+
+  section.innerHTML = `
+    <style>
+      #sadikhMarketRegistration {
+        max-width: 650px;
+        margin: 20px auto;
+        padding: 20px;
+        background: #ffffff;
+        color: #173f2a;
+        border: 1px solid #dce8df;
+        border-radius: 16px;
+        box-sizing: border-box;
+        font-family: Arial, sans-serif;
+      }
+      #sadikhMarketRegistration * {
+        box-sizing: border-box;
+      }
+      #sadikhMarketRegistration input,
+      #sadikhMarketRegistration select,
+      #sadikhMarketRegistration textarea {
+        width: 100%;
+        padding: 12px;
+        margin: 6px 0 14px;
+        border: 1px solid #cbd5ce;
+        border-radius: 8px;
+        font-size: 16px;
+      }
+      #sadikhMarketRegistration button {
+        width: 100%;
+        padding: 14px;
+        background: #176b3a;
+        color: white;
+        border: 0;
+        border-radius: 9px;
+        font-size: 16px;
+        font-weight: bold;
+      }
+      #sadikhMarketRegistration label {
+        font-weight: bold;
+        font-size: 14px;
+      }
+      #sadikhMarketMessage {
+        margin-top: 12px;
+        padding: 10px;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+      }
+    </style>
+
+    <h2>🐔 SADIKH MARCHÉ</h2>
+    <p>Créer mon compte professionnel</p>
+
+    <form id="sadikhMarketForm">
+
+      <label>Nom du commerce *</label>
+      <input name="business_name" required
+        placeholder="Ex : Chez Rama">
+
+      <label>Catégorie professionnelle *</label>
+      <select name="category" required>
+        <option value="">Choisir une activité</option>
+        <option value="vendeur">Vendeur</option>
+        <option value="revendeur">Revendeur</option>
+        <option value="restaurant">Restaurant</option>
+        <option value="fast_food">Fast-food</option>
+        <option value="traiteur">Traiteur</option>
+        <option value="professionnel_avicole">
+          Professionnel avicole
+        </option>
+      </select>
+
+      <label>Téléphone *</label>
+      <input name="phone" type="tel" required
+        placeholder="Ex : 77 000 00 00">
+
+      <label>WhatsApp</label>
+      <input name="whatsapp" type="tel"
+        placeholder="Numéro WhatsApp">
+
+      <label>Région / Localité *</label>
+      <input name="locality" required
+        placeholder="Ex : Kaolack">
+
+      <label>Quartier</label>
+      <input name="neighborhood"
+        placeholder="Ex : Médina Baye">
+
+      <label>Adresse e-mail *</label>
+      <input name="email" type="email" required
+        placeholder="exemple@email.com">
+
+      <label>Mot de passe *</label>
+      <input name="password" type="password"
+        minlength="8" required
+        autocomplete="new-password"
+        placeholder="8 caractères minimum">
+
+      <button type="submit" id="sadikhMarketSubmit">
+        CRÉER MON COMPTE
+      </button>
+
+      <div id="sadikhMarketMessage" role="status"
+        aria-live="polite"></div>
+
+    </form>
+  `;
+
+  const container =
+    document.querySelector("main") ||
+    document.querySelector("#app") ||
+    document.body;
+
+  container.appendChild(section);
+
+  const form = section.querySelector("#sadikhMarketForm");
+  const message = section.querySelector("#sadikhMarketMessage");
+  const submit = section.querySelector("#sadikhMarketSubmit");
+
+  form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    if (typeof window.registerProfessional !== "function") {
+      message.textContent = "Fonction d'inscription indisponible.";
+      return;
+    }
+
+    const data = Object.fromEntries(new FormData(form).entries());
+
+    submit.disabled = true;
+    submit.textContent = "INSCRIPTION EN COURS...";
+    message.textContent = "";
+
+    try {
+      const result = await window.registerProfessional(data);
+
+      message.textContent = result.message;
+      message.style.background = "#e4f5e9";
+      message.style.color = "#176b3a";
+
+      form.reset();
+
+    } catch (error) {
+      message.textContent = "Erreur : " + error.message;
+      message.style.background = "#fde8e8";
+      message.style.color = "#a32121";
+
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "CRÉER MON COMPTE";
+    }
+  });
+
+};
+
+// Afficher le formulaire après chargement
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    window.renderMarketRegistration
+  );
+} else {
+  window.renderMarketRegistration();
+}
+window.renderMarketDirectory = async function() {
+  if (document.getElementById("sadikhMarketDirectory")) return;
+
+  const section = document.createElement("section");
+  section.id = "sadikhMarketDirectory";
+
+  section.style.cssText = `
+    max-width:900px;
+    margin:20px auto;
+    padding:18px;
+    background:#fff;
+    color:#173f2a;
+    border:1px solid #dce8df;
+    border-radius:16px;
+    font-family:Arial,sans-serif;
+    box-sizing:border-box;
+  `;
+
+  section.innerHTML = `
+    <h2>🛒 SADIKH MARCHÉ</h2>
+    <p>Annuaire des professionnels et commerces</p>
+
+    <input id="marketSearch"
+      type="search"
+      placeholder="Rechercher un nom, quartier ou localité..."
+      style="width:100%;padding:12px;margin:10px 0;border:1px solid #ccc;border-radius:8px;">
+
+    <select id="marketCategory"
+      style="width:100%;padding:12px;margin-bottom:12px;border:1px solid #ccc;border-radius:8px;">
+      <option value="">Toutes les catégories</option>
+      <option value="vendeur">Vendeurs</option>
+      <option value="revendeur">Revendeurs</option>
+      <option value="restaurant">Restaurants</option>
+      <option value="fast_food">Fast-foods</option>
+      <option value="traiteur">Traiteurs</option>
+      <option value="professionnel_avicole">Professionnels avicoles</option>
+    </select>
+
+    <div id="marketResults" aria-live="polite">
+      Chargement des professionnels...
+    </div>
+
+    <button id="marketReload"
+      style="width:100%;padding:13px;margin-top:15px;background:#176b3a;color:white;border:0;border-radius:8px;">
+      🔄 Actualiser l'annuaire
+    </button>
+  `;
+
+  document.body.appendChild(section);
+
+  const results = section.querySelector("#marketResults");
+  const search = section.querySelector("#marketSearch");
+  const category = section.querySelector("#marketCategory");
+
+  let professionals = [];
+
+  function safe(value) {
+    return String(value || "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    })[c]);
+  }
+
+  function cleanNumber(value) {
+    let n = String(value || "").replace(/\D/g, "");
+    if (n.startsWith("00")) n = n.slice(2);
+    if (n.startsWith("0")) n = "221" + n.slice(1);
+    else if (n.length === 9) n = "221" + n;
+    return n;
+  }
+
+  function display() {
+    const term = search.value.trim().toLowerCase();
+    const selected = category.value;
+
+    const filtered = professionals.filter(p => {
+      const content = [
+        p.business_name,
+        p.category,
+        p.locality,
+        p.neighborhood,
+        p.description
+      ].join(" ").toLowerCase();
+
+      return content.includes(term) &&
+        (!selected || p.category === selected);
+    });
+
+    if (!filtered.length) {
+      results.innerHTML = `
+        <p style="padding:15px;background:#f3f7f3;border-radius:8px;">
+          Aucun professionnel approuvé trouvé.
+        </p>`;
+      return;
+    }
+results.innerHTML = filtered.map(p => {
+  const phone = cleanNumber(p.phone);
+  const whatsapp = cleanNumber(p.whatsapp || p.phone);
+
+  return '<article style="padding:15px;margin:12px 0;border:1px solid #dce8df;border-radius:12px;">' +
+    '<h3>' + safe(p.business_name) + '</h3>' +
+    '<p><strong>Activité :</strong> ' + safe(p.category) + '</p>' +
+    '<p><strong>Localité :</strong> ' + safe(p.locality) + '</p>' +
+    '<p><strong>Quartier :</strong> ' + safe(p.neighborhood || 'Non renseigné') + '</p>' +
+    '<p><strong>Description :</strong> ' + safe(p.description) + '</p>' +
+    '<p><strong>Téléphone :</strong> ' + safe(p.phone) + '</p>' +
+    '<div>' +
+    (phone ? '<a href="tel:' + phone + '">Appeler</a>' : '') +
+    (whatsapp ? '<a href="https://wa.me/' + whatsapp + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>' : '') +
+    '</div></article>';
+}).join("");
+
+async function loadProfessionals() {
+  results.textContent = "Chargement des professionnels...";
+
+  try {
+    const sb = initClient();
+
+    if (!sb) {
+      throw new Error("Connexion Supabase indisponible.");
+    }
+
+    const { data, error } = await sb
+      .from("professionals")
+      .select("business_name,category,phone,whatsapp,locality,neighborhood,description")
+      .eq("status", "approved")
+      .order("business_name", { ascending: true });
+
+    if (error) throw error;
+
+    professionals = data || [];
+    display();
+
+  } catch (error) {
+    results.textContent = "Erreur de chargement : " + error.message;
+  }
+}
+  async function loadProfessionals() {
+    results.textContent = "Chargement des professionnels...";
+
+  async function loadProfessionals() {
+    results.textContent = "Chargement des professionnels...";
+
+    try {
+      const sb = initClient();
+
+      if (!sb) {
+        throw new Error("Connexion Supabase indisponible.");
+      }
+
+      const { data, error } = await sb
+        .from("professionals")
+        .select("business_name,category,phone,whatsapp,locality,neighborhood,description")
+        .eq("status", "approved")
+        .order("business_name", { ascending: true });
+
+      if (error) throw error;
+
+      professionals = data || [];
+      display();
+
+    } catch (error) {
+      results.textContent =
+        "Erreur de chargement : " + error.message;
+    }
+  }
+
+  search.addEventListener("input", display);
+  category.addEventListener("change", display);
+
+  section.querySelector("#marketReload")
+    .addEventListener("click", loadProfessionals);
+
+  await loadProfessionals();
+};
+/* =====================================
+   SADIKH MARCHE - ANNUAIRE PUBLIC
+===================================== */
+
+// INITIALISATION SADIKH MARCHÉ ET MÉTÉO
+function initializeSadikhServices() {
+  if (typeof window.renderMarketDirectory === 'function') {
+    window.renderMarketDirectory();
+  }
+
+  if (typeof window.renderMarketRegistration === 'function') {
+    window.renderMarketRegistration();
+  }
+
+  const btn = document.getElementById('weatherBtn');
+
+  if (!btn || btn.dataset.weatherBound === '1') return;
+
+  btn.dataset.weatherBound = '1';
+
+  btn.addEventListener('click', async function() {
+    let panel = document.getElementById('weatherPanel');
+
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'weatherPanel';
+      panel.style.cssText =
+        'background:#eef7ee;padding:15px;margin:15px 0;border-radius:12px;color:#173f2a;';
+
+      const head = btn.closest('.section-head');
+      const main = document.querySelector('main') || document.body;
+
+      if (head) {
+        head.insertAdjacentElement('afterend', panel);
+      } else {
+        main.prepend(panel);
+      }
+    }
+
+    panel.innerHTML = 'Chargement de la météo de Kaolack...';
+    btn.disabled = true;
+
+    try {
+      const url =
+        'https://api.open-meteo.com/v1/forecast' +
+        '?latitude=14.15&longitude=-16.07' +
+        '&current=temperature_2m,relative_humidity_2m,wind_speed_10m' +
+        '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+        '&timezone=Africa%2FDakar&forecast_days=1';
+
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error('Service météo indisponible');
+      }
+
+      const data = await response.json();
+      const c = data.current;
+      const d = data.daily;
+
+    const temp = Math.round(c.temperature_2m);
+const maxTemp = Math.round(d.temperature_2m_max[0]);
+const humid = Math.round(c.relative_humidity_2m);
+const wind = Math.round(c.wind_speed_10m);
+const rain = d.precipitation_probability_max[0];
+
+      const alerts = [];
+
+      if (temp >= 35 || maxTemp >= 35) {
+  alerts.push('🚨 Forte chaleur actuelle ou prévue : augmente la ventilation et vérifie régulièrement l’eau des poulets.');
+} else if (temp >= 32 || maxTemp >= 32) {
+  alerts.push('⚠️ Chaleur élevée actuelle ou prévue : surveille le halètement et l’accès à l’eau.');
+}
+
+      if (humid >= 75) {
+        alerts.push('⚠️ Humidité élevée : surveille la litière et la ventilation.');
+      }
+
+      if (rain >= 60) {
+        alerts.push('🌧️ Risque de pluie : protège le bâtiment contre les infiltrations.');
+      }
+
+      if (alerts.length === 0) {
+        alerts.push('✅ Pas d’alerte météo particulière selon ces seuils.');
+      }
+
+      panel.innerHTML = `
+        <h3>🌦️ Météo – Kaolack</h3>
+        <p>🌡️ Température : <strong>${temp} °C</strong></p>
+        <p>💧 Humidité : <strong>${humid} %</strong></p>
+        <p>💨 Vent : <strong>${wind} km/h</strong></p>
+        <p>🌡️ Maximum prévu : ${d.temperature_2m_max[0]} °C</p>
+        <p>🌡️ Minimum prévu : ${d.temperature_2m_min[0]} °C</p>
+        <p>🌧️ Probabilité de pluie : ${rain} %</p>
+        <hr>
+        <h3>🐔 Alertes du poulailler</h3>
+        ${alerts.map(a => '<p>' + a + '</p>').join('')}
+        <small>Données météo indicatives. Ces alertes ne diagnostiquent pas les maladies.</small>
+      `;
+
+    } catch (error) {
+      panel.textContent =
+        'Erreur météo : ' + error.message +
+        '. Vérifie ta connexion Internet.';
+
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener(
+    'DOMContentLoaded',
+    initializeSadikhServices,
+    { once: true }
+  );
+} else {
+  initializeSadikhServices();
+}
