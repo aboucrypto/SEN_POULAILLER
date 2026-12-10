@@ -841,10 +841,8 @@ window.renderMarketRegistration = function() {
     </form>
   `;
 
-  const container =
-    document.querySelector("main") ||
-    document.querySelector("#app") ||
-    document.body;
+  const container = document.querySelector("#view");
+if (!container) return;
 
   container.appendChild(section);
 
