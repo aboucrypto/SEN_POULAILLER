@@ -633,9 +633,7 @@ if (info) {
   info.textContent = 'DIAGNOSTIC : stockage ' +
     (raw === null ? 'ABSENT' : raw.length + ' caractères') +
     ' | Enregistrements lus : ' + a.length;
-   refreshLotAges();
-renderHealthAlerts();
-}
+  }
    console.log('TEST SADIKH:', a.length, a.map(r=>r.module));
  const lots=get('lots'),sales=get('sales'),expenses=get('expenses'),deaths=get('deaths');
  const initial=lots.reduce((s,x)=>s+num(x.initial),0),sold=sales.reduce((s,x)=>s+num(x.qty),0),dead=deaths.reduce((s,x)=>s+num(x.qty),0);
