@@ -641,9 +641,7 @@ if (info) {
  $('#statSales').textContent=fmt(sales.reduce((s,x)=>s+num(x.qty)*num(x.price),0));
  $('#statExpenses').textContent=fmt(expenses.reduce((s,x)=>s+num(x.amount),0));$('#statDeaths').textContent=fmt(dead);
  $('#statPending').textContent=a.filter(r=>!r.synced).length;
- refreshLotAges();
-renderHealthAlerts();
-}
+
 function renderReports(){
  const a=visibleRecords(),sales=a.filter(r=>r.module==='sales'),expenses=a.filter(r=>r.module==='expenses'),lots=a.filter(r=>r.module==='lots'),deaths=a.filter(r=>r.module==='deaths'),vacc=a.filter(r=>r.module==='vaccines');
  const totalSales=sales.reduce((s,r)=>s+num(r.payload.qty)*num(r.payload.price),0),totalExpenses=expenses.reduce((s,r)=>s+num(r.payload.amount),0);
