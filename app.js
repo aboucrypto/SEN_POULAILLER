@@ -273,7 +273,7 @@ function renderTable(key,data){
 
   const whatsapp=(key==='directory'||key==='orders')&&p.phone?
    '<a href="https://wa.me/221'+String(p.phone).replace(/\D/g,'').replace(/^221/,'').replace(/^0/,'')+'" target="_blank" rel="noopener" style="display:inline-block;background:#168b45;color:white;padding:9px 14px;border-radius:8px;text-decoration:none;font-weight:bold;margin:4px">WhatsApp</a> ':'';
-return <tr><td>${infos}</td><td>${whatsapp}<button onclick="window.editRecord('${esc(key)}','${esc(id)}')">Modifier</button> <button onclick="window.deleteRecord('${esc(key)}','${esc(id)}')">Supprimer</button></td></tr>;;}
+return <tr><td>${infos}</td><td>${whatsapp}<button onclick="window.editRecord('${esc(key)}','${esc(id)}')">Modifier</button> <button onclick="window.deleteRecord('${esc(key)}','${esc(id)}')">Supprimer</button></td></tr>;; }
 function editRecord(key,id){
  const data=read(),item=data.find(r=>String(r.id)===String(id)&&r.module===key);
  if(!item){alert('Enregistrement introuvable : '+id);return}
