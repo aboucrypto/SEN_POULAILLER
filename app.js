@@ -26,6 +26,33 @@ const modules={
   ]
  },
  stock:{title:'Gestion du stock',fields:[['date','Date','date',true],['product','Produit / article','text',true],['kind','Mouvement','select',false,['Entrée','Sortie']],['qty','Quantité','number',true],['unit','Unité','text'],['threshold','Seuil alerte','number']]},
+   orders:{
+  title:'Commandes des clients',
+  fields:[
+    ['date','Date de commande','date',true],
+    ['customer','Nom du client','text',true],
+    ['phone','Téléphone / WhatsApp','tel',true],
+    ['address','Adresse / quartier','text'],
+    ['orderType','Type de commande','select',true,[
+      'Poulets vivants',
+      'Poulets abattus',
+      'Poulets plumés et nettoyés',
+      'Poulets découpés',
+      'Poulets préparés'
+    ]],
+    ['qty','Quantité commandée (poulets)','number',true],
+    ['price','Prix unitaire (FCFA)','number',true],
+    ['deliveryDate','Date de livraison','date',true],
+    ['deposit','Acompte versé (FCFA)','number'],
+    ['payment','Mode de paiement','select',false,[
+      'Espèces','Wave','Orange Money','Virement','Crédit','Autre'
+    ]],
+    ['status','État de la commande','select',true,[
+      'En attente','Confirmée','En préparation','Prête','Livrée','Annulée'
+    ]],
+    ['notes','Observations','text']
+  ]
+},
  customers:{title:'Fichier clients',fields:[['name','Nom client','text',true],['phone','Téléphone','tel'],['address','Adresse / quartier','text'],['kind','Type client','text']]},
  directory:{title:'Annuaire des restaurants et traiteurs',fields:[['name','Nom du restaurant ou de la personne','text',true],['phone','Téléphone / WhatsApp','tel',true],['address','Adresse / quartier','text'],['specialty','Spécialités culinaires','text'],['service','Type de service','select',true,['Traiteur pour cérémonies','Livraison à domicile','Cuisine à domicile','Restaurant','Autre']],['price','Tarifs indicatifs (FCFA)','text'],['notes','Observations','text']]}
 };
