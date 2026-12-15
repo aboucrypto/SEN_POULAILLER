@@ -1316,9 +1316,8 @@ window.renderMarketDirectory = async function() {
 };
 // INITIALISATION SADIKH MARCHÉ ET MÉTÉO
 function initializeSadikhServices() {
-  if (typeof window.renderMarketDirectory === 'function') {
-    window.renderMarketDirectory();
-  }
+ // Ne pas ouvrir automatiquement l'annuaire au démarrage.
+// Le tableau de bord et le menu restent prioritaires.
 
   const btn = document.getElementById('weatherBtn');
 
