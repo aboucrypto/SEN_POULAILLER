@@ -221,11 +221,39 @@ function renderModule(key){
         <button class="secondary" type="reset">Effacer le formulaire</button>
       </div>
     </form>
-    <h3>Historique (${data.length})</h3>
-    ${renderTable(key,data)}`;
+    ${key === 'orders' ? `
+  <div id="orderStockInfo" style="padding:12px;margin:12px 0;background:#eef7ee;border-radius:10px;color:#173f2a;">
+    Saisis le code du lot pour connaître les poulets disponibles.
+  </div>
+` : ''}
+
+<h3>Historique (${data.length})</h3>
+${renderTable(key,data)}`;
 
   $('#entryForm').addEventListener('submit',e=>{
     e.preventDefault();
+     if (key === 'orders') {
+  const lotInput = $('#lot');
+  const info = $('#orderStockInfo');
+
+  function updateOrderStock() {
+    const lot = lotInput.value.trim();
+
+    if (!lot) {
+      info.textContent = 'Saisis le code du lot.';
+      return;
+    }
+
+    const disponible = getPouletsDisponibles(lot);
+
+    info.innerHTML =
+      '<b>🐔 Poulets disponibles :</b> ' +
+      disponible +
+      ' poulet(s) pour le lot ' + esc(lot);
+  }
+
+  lotInput.addEventListener('input', updateOrderStock);
+}
     const payload={};
     m.fields.forEach(f=>payload[f[0]]=$('#'+f[0]).value);
     const records=read();
