@@ -30,6 +30,7 @@ const modules={
   title:'Commandes des clients',
   fields:[
     ['date','Date de commande','date',true],
+    ['lot','Lot concerné','text',true],
     ['customer','Nom du client','text',true],
     ['phone','Téléphone / WhatsApp','tel',true],
     ['address','Adresse / quartier','text'],
