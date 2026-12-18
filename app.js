@@ -330,14 +330,45 @@ function editRecord(key,id){
  write(updated);renderModule(key);alert('Modification enregistrée. Synchronisez pour envoyer le changement au cloud.');
 }
 window.editRecord=editRecord;
-function deleteRecord(key,id){
- if(!confirm('Confirmer la suppression ?')) return;
- const data=read();
- const updated=data.map(r=>String(r.id)===String(id)&&r.module===key?{...r,deleted:true,synced:false}:r);
- write(updated);renderModule(key);alert('Suppression effectuée. Synchronisez pour envoyer le changement au cloud.');
-}
-window.deleteRecord=deleteRecord;
+function deleteRecord(key, id) {
+  if (!confirm('Confirmer la suppression ?')) return;
 
+  const data = read();
+
+  const item = data.find(r =>
+    String(r.id) === String(id) && r.module === key
+  );
+
+  if (!item) {
+    alert('Enregistrement introuvable.');
+    return;
+  }
+
+  const updated = data.map(r => {
+    // Suppression logique de la commande ou de l'enregistrement
+    if (String(r.id) === String(id) && r.module === key) {
+      return { ...r, deleted: true, synced: false };
+    }
+
+    // Si une vente est liée à cette commande, elle est aussi annulée
+    if (
+      key === 'orders' &&
+      r.module === 'sales' &&
+      String((r.payload || {}).orderId || '') === String(id)
+    ) {
+      return { ...r, deleted: true, synced: false };
+    }
+
+    return r;
+  });
+
+  write(updated);
+  renderModule(key);
+
+  alert('Suppression effectuée. Le stock sera recalculé. Synchronisez pour envoyer le changement au cloud.');
+}
+
+window.deleteRecord = deleteRecord;
 function renderGps(){
  current='gps';
  $('#view').innerHTML=`<h2>GPS – Services à proximité</h2>
