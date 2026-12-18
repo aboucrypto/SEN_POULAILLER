@@ -317,19 +317,150 @@ function renderTable(key, data) {
     }).join('') +
     '</tbody></table></div>';
 }
-function editRecord(key,id){
- const data=read(),item=data.find(r=>String(r.id)===String(id)&&r.module===key);
- if(!item){alert('Enregistrement introuvable : '+id);return}
- const values={...(item.payload||{})};
- for(const [name,label] of modules[key].fields){
-  const answer=prompt('Modifier '+label,values[name]??'');
-  if(answer===null){alert('Modification annulée.');return}
-  values[name]=answer;
- }
- const updated=data.map(r=>String(r.id)===String(id)&&r.module===key?{...r,payload:values,synced:false}:r);
- write(updated);renderModule(key);alert('Modification enregistrée. Synchronisez pour envoyer le changement au cloud.');
+function editRecord(key, id) {
+  const data = read();
+
+  const item = data.find(r =>
+    String(r.id) === String(id) && r.module === key && !r.deleted
+  );
+
+  if (!item) {
+    alert('Enregistrement introuvable.');
+    return;
+  }
+
+  const oldValues = { ...(item.payload || {}) };
+  const values = { ...oldValues };
+
+  for (const [name, label] of modules[key].fields) {
+    const answer = prompt('Modifier ' + label, values[name] ?? '');
+
+    if (answer === null) {
+      alert('Modification annulée.');
+      return;
+    }
+
+    values[name] = answer;
+  }
+
+  if (key === 'orders') {
+    const qty = Number(values.qty || 0);
+
+    if (!Number.isFinite(qty) || qty <= 0) {
+      alert('La quantité doit être supérieure à zéro.');
+      return;
+    }
+
+    if (!values.lot || !values.lot.trim()) {
+      alert('Veuillez indiquer le lot concerné.');
+      return;
+    }
+
+    const reservedStatuses = ['Confirmée', 'En préparation', 'Prête'];
+    const mustCheckStock =
+      reservedStatuses.includes(values.status) ||
+      values.status === 'Livrée';
+
+    if (mustCheckStock) {
+      let disponible = getPouletsDisponibles(values.lot);
+
+      // Réintégrer temporairement l'ancienne réservation
+      // si elle appartient au même lot.
+      if (
+        String(oldValues.lot).trim() === String(values.lot).trim() &&
+        reservedStatuses.includes(oldValues.status)
+      ) {
+        disponible += Number(oldValues.qty || 0);
+      }
+
+      // Réintégrer temporairement l'ancienne vente liée
+      // si la commande était déjà livrée.
+      const ancienneVente = data.find(r =>
+        r.module === 'sales' &&
+        !r.deleted &&
+        String((r.payload || {}).orderId || '') === String(id)
+      );
+
+      if (
+        ancienneVente &&
+        String(oldValues.lot).trim() === String(values.lot).trim()
+      ) {
+        disponible += Number(ancienneVente.payload.qty || 0);
+      }
+
+      if (qty > disponible) {
+        alert(
+          'Stock insuffisant pour le lot ' + values.lot +
+          '. Disponible : ' + disponible +
+          ' poulet(s).'
+        );
+        return;
+      }
+    }
+  }
+
+  let updated = data.map(r =>
+    String(r.id) === String(id) && r.module === key
+      ? { ...r, payload: values, synced: false }
+      : r
+  );
+
+  if (key === 'orders') {
+    const venteIndex = updated.findIndex(r =>
+      r.module === 'sales' &&
+      !r.deleted &&
+      String((r.payload || {}).orderId || '') === String(id)
+    );
+
+    if (values.status === 'Livrée') {
+      const ventePayload = {
+        date: values.deliveryDate || values.date,
+        lot: values.lot,
+        qty: Number(values.qty),
+        price: Number(values.price || 0),
+        customer: values.customer || '',
+        phone: values.phone || '',
+        payment: values.payment || '',
+        orderId: String(id)
+      };
+
+      if (venteIndex >= 0) {
+        updated[venteIndex] = {
+          ...updated[venteIndex],
+          payload: ventePayload,
+          synced: false
+        };
+      } else {
+        updated.push({
+          id: crypto.randomUUID
+            ? crypto.randomUUID()
+            : String(Date.now()) + Math.random(),
+          module: 'sales',
+          payload: ventePayload,
+          createdAt: new Date().toISOString(),
+          synced: false
+        });
+      }
+    } else if (venteIndex >= 0) {
+      updated[venteIndex] = {
+        ...updated[venteIndex],
+        deleted: true,
+        synced: false
+      };
+    }
+  }
+
+  write(updated);
+  renderModule(key);
+
+  alert(
+    key === 'orders'
+      ? 'Commande modifiée. Stock et ventes mis à jour.'
+      : 'Modification enregistrée.'
+  );
 }
-window.editRecord=editRecord;
+
+window.editRecord = editRecord;
 function deleteRecord(key, id) {
   if (!confirm('Confirmer la suppression ?')) return;
 
