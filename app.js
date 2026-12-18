@@ -169,7 +169,36 @@ function refreshLotAges(){
   return `<article class="age-card"><strong>${esc(p.code||'Lot sans code')}</strong><div class="age-value">${ageText}</div><div class="age-sub">${daysText}${p.breed?' • '+esc(p.breed):''}</div></article>`;
  }).join('');
 }
+function getPouletsDisponibles(codeLot) {
+  const records = visibleRecords();
 
+  const lot = records.find(r =>
+    r.module === 'lots' &&
+    String((r.payload || {}).code).trim() === String(codeLot).trim()
+  );
+
+  if (!lot) return 0;
+
+  const initial = Number(lot.payload.initial || 0);
+
+  const mortalites = records
+    .filter(r => r.module === 'deaths' &&
+      String(r.payload.lot || '').trim() === String(codeLot).trim())
+    .reduce((sum, r) => sum + Number(r.payload.qty || 0), 0);
+
+  const ventes = records
+    .filter(r => r.module === 'sales' &&
+      String(r.payload.lot || '').trim() === String(codeLot).trim())
+    .reduce((sum, r) => sum + Number(r.payload.qty || 0), 0);
+
+  const commandesReservees = records
+    .filter(r => r.module === 'orders' &&
+      String(r.payload.lot || '').trim() === String(codeLot).trim() &&
+      ['Confirmée', 'En préparation', 'Prête'].includes(r.payload.status))
+    .reduce((sum, r) => sum + Number(r.payload.qty || 0), 0);
+
+  return Math.max(0, initial - mortalites - ventes - commandesReservees);
+}
 function renderModule(key){
   current = key;
 
