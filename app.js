@@ -235,29 +235,24 @@ function renderModule(key) {
     <h3>Historique (${data.length})</h3>
     ${renderTable(key, data)}`;
 
-  // Enregistrement
+  // Enregistrement des données
   $('#entryForm').addEventListener('submit', e => {
     e.preventDefault();
 
     const payload = {};
-
     m.fields.forEach(f => {
       payload[f[0]] = $('#' + f[0]).value;
     });
 
     if (key === 'orders') {
-      const statutsReserves = [
-        'Confirmée',
-        'En préparation',
-        'Prête'
-      ];
+      const reserves = ['Confirmée', 'En préparation', 'Prête'];
 
-      if (statutsReserves.includes(payload.status)) {
+      if (reserves.includes(payload.status)) {
         const disponible = getPouletsDisponibles(payload.lot);
         const quantite = Number(payload.qty || 0);
 
         if (quantite <= 0 || quantite > disponible) {
-          alert('Stock insuffisant. Poulets disponibles : ' + disponible);
+          alert('Stock insuffisant. Disponible : ' + disponible);
           return;
         }
       }
@@ -278,15 +273,37 @@ function renderModule(key) {
     write(records);
     renderModule(key);
 
-    $('#syncInfo').textContent =
-      'Enregistré sur cet appareil. En attente de synchronisation.';
+    const syncInfo = $('#syncInfo');
+    if (syncInfo) {
+      syncInfo.textContent =
+        'Enregistré sur cet appareil. En attente de synchronisation.';
+    }
   });
 
-  // Affichage dynamique du stock : en dehors de l'enregistrement
+  // Affichage du stock disponible
   if (key === 'orders') {
     const lotInput = $('#lot');
     const info = $('#orderStockInfo');
 
+    function updateOrderStock() {
+      const lot = lotInput.value.trim();
+
+      if (!lot) {
+        info.textContent = 'Saisis le code du lot.';
+        return;
+      }
+
+      const disponible = getPouletsDisponibles(lot);
+
+      info.innerHTML =
+        '<b>🐔 Poulets disponibles :</b> ' +
+        disponible +
+        ' poulet(s) pour le lot ' + esc(lot);
+    }
+
+    lotInput.addEventListener('input', updateOrderStock);
+  }
+}
     function updateOrderStock() {
       const lot = lotInput.value.trim();
 
