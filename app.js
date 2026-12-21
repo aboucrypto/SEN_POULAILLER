@@ -304,58 +304,6 @@ function renderModule(key) {
     lotInput.addEventListener('input', updateOrderStock);
   }
 }
-    function updateOrderStock() {
-      const lot = lotInput.value.trim();
-
-      if (!lot) {
-        info.textContent = 'Saisis le code du lot.';
-        return;
-      }
-
-      const disponible = getPouletsDisponibles(lot);
-
-      info.innerHTML =
-        '<b>🐔 Poulets disponibles :</b> ' +
-        disponible +
-        ' poulet(s) pour le lot ' + esc(lot);
-    }
-
-    lotInput.addEventListener('input', updateOrderStock);
-  }
-}
-  function updateOrderStock() {
-    const lot = lotInput.value.trim();
-
-    if (!lot) {
-      info.textContent = 'Saisis le code du lot.';
-      return;
-    }
-
-    const disponible = getPouletsDisponibles(lot);
-
-    info.innerHTML =
-      '<b>🐔 Poulets disponibles :</b> ' +
-      disponible +
-      ' poulet(s) pour le lot ' + esc(lot);
-  }
-
-  lotInput.addEventListener('input', updateOrderStock);
-}
-    const payload={};
-    m.fields.forEach(f=>payload[f[0]]=$('#'+f[0]).value);
-    const records=read();
-    records.push({
-      id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),
-      module:key,
-      payload,
-      createdAt:new Date().toISOString(),
-      synced:false
-    });
-    write(records);
-    renderModule(key);
-    $('#syncInfo').textContent='Enregistré sur cet appareil. En attente de synchronisation.';
-  });
-}
 // Références indicatives Cobb 500 tout venant
 const COBB500 = [
  {day:1,weight:42,feed:0},
