@@ -199,7 +199,7 @@ function getPouletsDisponibles(codeLot) {
 
   return Math.max(0, initial - mortalites - ventes - commandesReservees);
 }
-function renderModule(key){
+function renderModule(key) {
   current = key;
 
   if (key === 'directory') {
@@ -208,9 +208,12 @@ function renderModule(key){
   }
 
   const m = modules[key];
+
   const data = visibleRecords()
     .filter(x => x.module === key)
-    .sort((a,b) => (b.createdAt||'').localeCompare(a.createdAt||''));
+    .sort((a, b) =>
+      (b.createdAt || '').localeCompare(a.createdAt || '')
+    );
 
   $('#view').innerHTML =
     `<h2>${m.title}</h2>
@@ -221,21 +224,88 @@ function renderModule(key){
         <button class="secondary" type="reset">Effacer le formulaire</button>
       </div>
     </form>
+
     ${key === 'orders' ? `
-  <div id="orderStockInfo" style="padding:12px;margin:12px 0;background:#eef7ee;border-radius:10px;color:#173f2a;">
-    Saisis le code du lot pour connaître les poulets disponibles.
-  </div>
-` : ''}
+      <div id="orderStockInfo"
+        style="padding:12px;margin:12px 0;background:#eef7ee;border-radius:10px;color:#173f2a;">
+        Saisis le code du lot pour connaître les poulets disponibles.
+      </div>
+    ` : ''}
 
-<h3>Historique (${data.length})</h3>
-${renderTable(key,data)}`;
+    <h3>Historique (${data.length})</h3>
+    ${renderTable(key, data)}`;
 
-  $('#entryForm').addEventListener('submit',e=>{
+  // Enregistrement
+  $('#entryForm').addEventListener('submit', e => {
     e.preventDefault();
-     if (key === 'orders') {
-  const lotInput = $('#lot');
-  const info = $('#orderStockInfo');
 
+    const payload = {};
+
+    m.fields.forEach(f => {
+      payload[f[0]] = $('#' + f[0]).value;
+    });
+
+    if (key === 'orders') {
+      const statutsReserves = [
+        'Confirmée',
+        'En préparation',
+        'Prête'
+      ];
+
+      if (statutsReserves.includes(payload.status)) {
+        const disponible = getPouletsDisponibles(payload.lot);
+        const quantite = Number(payload.qty || 0);
+
+        if (quantite <= 0 || quantite > disponible) {
+          alert('Stock insuffisant. Poulets disponibles : ' + disponible);
+          return;
+        }
+      }
+    }
+
+    const records = read();
+
+    records.push({
+      id: crypto.randomUUID
+        ? crypto.randomUUID()
+        : String(Date.now()) + Math.random(),
+      module: key,
+      payload,
+      createdAt: new Date().toISOString(),
+      synced: false
+    });
+
+    write(records);
+    renderModule(key);
+
+    $('#syncInfo').textContent =
+      'Enregistré sur cet appareil. En attente de synchronisation.';
+  });
+
+  // Affichage dynamique du stock : en dehors de l'enregistrement
+  if (key === 'orders') {
+    const lotInput = $('#lot');
+    const info = $('#orderStockInfo');
+
+    function updateOrderStock() {
+      const lot = lotInput.value.trim();
+
+      if (!lot) {
+        info.textContent = 'Saisis le code du lot.';
+        return;
+      }
+
+      const disponible = getPouletsDisponibles(lot);
+
+      info.innerHTML =
+        '<b>🐔 Poulets disponibles :</b> ' +
+        disponible +
+        ' poulet(s) pour le lot ' + esc(lot);
+    }
+
+    lotInput.addEventListener('input', updateOrderStock);
+  }
+}
   function updateOrderStock() {
     const lot = lotInput.value.trim();
 
