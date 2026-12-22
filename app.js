@@ -281,28 +281,30 @@ function renderModule(key) {
   });
 
   // Affichage du stock disponible
-  if (key === 'orders') {
-    const lotInput = $('#lot');
-    const info = $('#orderStockInfo');
+if (key === 'orders') {
+  const lotInput = $('#lot');
+  const info = $('#orderStockInfo');
 
-    function updateOrderStock() {
-      const lot = lotInput.value.trim();
+  function updateOrderStock() {
+    const lot = lotInput.value.trim();
 
-      if (!lot) {
-        info.textContent = 'Saisis le code du lot.';
-        return;
-      }
-
-      const disponible = getPouletsDisponibles(lot);
-
-      info.innerHTML =
-        '<b>🐔 Poulets disponibles :</b> ' +
-        disponible +
-        ' poulet(s) pour le lot ' + esc(lot);
+    if (!lot) {
+      info.textContent =
+        'Saisis le code du lot pour connaître les poulets disponibles.';
+      return;
     }
 
-    lotInput.addEventListener('input', updateOrderStock);
+    const disponible = getPouletsDisponibles(lot);
+
+    info.innerHTML =
+      '<b>🐔 Poulets disponibles :</b> ' +
+      disponible +
+      ' poulet(s) pour le lot ' + esc(lot);
   }
+
+  lotInput.addEventListener('input', updateOrderStock);
+  updateOrderStock();
+}
 }
 // Références indicatives Cobb 500 tout venant
 const COBB500 = [
